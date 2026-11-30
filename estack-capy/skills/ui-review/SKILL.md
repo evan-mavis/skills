@@ -69,13 +69,13 @@ node <skill>/scripts/validate-review.mjs <review-directory>
 node <skill>/scripts/build-round.mjs <review-directory> round-1 <review-directory>/rounds/round-1/round-1.html
 ```
 
-The build writes a linked round: the HTML, and each comparison's Before and After image in `images/<round-id>/<comparison-id>-before.jpg` and `-after.jpg` beside it. Each image's `src` is that relative path. Each PNG becomes a JPEG copy at quality 62, and captures at device scale 2 or higher are scaled to 75%. A 1x PNG that is already smaller than its JPEG stays PNG. The PNGs in `captures/`, their hashes, and the diff stay at full size. One round holds every comparison of the cycle, with no size budget. The build prints how many comparisons carry highlights, out of the total. Treat a zero as a missed `--review` run.
+The build writes a linked round: the HTML, and each comparison's Before and After image in `images/<round-id>/<comparison-id>-before.jpg` and `-after.jpg` beside it. Each image's `src` is that relative path. Each PNG becomes a JPEG copy at quality 62, and captures at device scale 2 or higher are scaled to 75%. A 1x PNG that is already smaller than its JPEG stays PNG. The PNGs in `captures/`, their hashes, and the diff stay at full size. One round holds every comparison of the cycle, with no size budget. The build prints how many comparisons carry highlights, out of the total. Treat a zero as a missed `--review` run. Its last line is the `file://` link to the HTML it wrote.
 
 Add `--inline` only where a single file is required, such as the optional Drive copy in [publishing](references/publishing.md). It embeds every image as a data URL instead, and fails above 3.5 MB, the largest round known to open in the Capy Drive viewer.
 
 A crew thread only captures. The coordinating agent collects every capture and `review.json` entry and builds the single round.
 
-Deliver a round by copying the whole round folder to the reviewer's machine with `tools.transfer.files`. For Evan, that is his MacBook Pro at `~/Desktop/airgoods-review/<round-id>/`. The reviewer opens the HTML there from `file://`. Give the reviewer its path. The page autosaves each Looks good mark and comment, and which sidebar sections are open, in the browser's local storage, keyed by review title and round id, and restores them on reload. It ignores stored state that does not parse or names comparisons or sections the round no longer shows.
+Deliver a round by copying the whole round folder to the reviewer's machine with `tools.transfer.files`. For Evan, that is his MacBook Pro at `~/Desktop/airgoods-review/<round-id>/`. The reviewer opens the HTML there from `file://`. End the delivery message with the round's `file://` link on the reviewer's machine: the copy's absolute path, such as `file:///Users/evanmavis/Desktop/airgoods-review/round-1/round-1.html`, not the path on the machine that built it. When the reviewer works on the build machine, use the link the build printed. A delivery without the link is incomplete. The page autosaves each Looks good mark and comment, and which sidebar sections are open, in the browser's local storage, keyed by review title and round id, and restores them on reload. It ignores stored state that does not parse or names comparisons or sections the round no longer shows.
 
 To carry decisions into a rebuilt round, save the reviewer's copied decisions text for that round to a file and add `--seed <decisions.txt>` to the build. The build fails when the text belongs to another review or round, or names a comparison the round does not show. The page starts from the seed only when the browser holds no saved state for that round.
 
@@ -106,7 +106,7 @@ Build each round with its round id. A round is not final while any inventory ite
 node <skill>/scripts/build-round.mjs <review-directory> --final <review-directory>/rounds/final/final.html
 ```
 
-The final build fails and names each open item until it is captured or waived, and each highlight region whose label is still generic.
+The final build fails and names each open item until it is captured or waived, and each highlight region whose label is still generic. Deliver the final doc like a round, and end the message with its `file://` link on the reviewer's machine.
 
 ## Read the decisions
 
@@ -145,4 +145,4 @@ Keep this review image-only. QA uses `capture` for final video evidence after de
 ## Handoff
 
 - **In:** the base and head revisions, the repository's verify skill, the project context's app list and native capture method, and the Linear spec or issue the review belongs to.
-- **Out:** the review directory with its coverage inventory, one round folder per cycle, each new head from UI-only fixes, the fix list and taste wrap-up for each pasted decision round, and the final design doc linked from the PR body.
+- **Out:** the review directory with its coverage inventory, one round folder per cycle, each new head from UI-only fixes, the fix list and taste wrap-up for each pasted decision round, and the final design doc linked from the PR body. Every round and final doc handed over ends with its `file://` link on the reviewer's machine.

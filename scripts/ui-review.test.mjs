@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, rm, mkdir, readFile } from 'node:fs/promises';
+import { mkdtemp, writeFile, rm, mkdir, readFile, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFile, spawnSync } from 'node:child_process';
@@ -430,6 +430,16 @@ test('the build CLI prints how many comparisons carry highlights', () => withRev
   const output = join(directory, 'rounds/round-1/round-1.html');
   const { stdout } = await promisify(execFile)(process.execPath, [buildCli, directory, 'round-1', output]);
   assert.match(stdout, /Highlights: 1 of 1 comparisons\./);
+}));
+
+test('the build CLI ends with the file link to the html it wrote', () => withReview(() => {}, async (run, directory) => {
+  const lastLine = stdout => stdout.trimEnd().split('\n').at(-1);
+  const output = join(directory, 'rounds/round-1/round-1.html');
+  const linked = await promisify(execFile)(process.execPath, [buildCli, directory, 'round-1', output]);
+  assert.equal(lastLine(linked.stdout), pathToFileURL(output).href);
+  assert.match(lastLine(linked.stdout), /^file:\/\/\/.*\/rounds\/round-1\/round-1\.html$/);
+  const inline = await promisify(execFile)(process.execPath, [buildCli, directory, 'round-1', 'round.html', '--inline'], { cwd: directory });
+  assert.equal(lastLine(inline.stdout), pathToFileURL(join(await realpath(directory), 'round.html')).href);
 }));
 
 test('the build CLI flags a round where no comparison carries a highlight', () => withReview(c => { noRegions(c); c.unchanged = 'Nothing visible changed.'; }, async (run, directory) => {

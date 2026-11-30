@@ -153,5 +153,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       console.error('Over budget: ' + output + ' is ' + megabytes(size) + ', above the ' + megabytes(ROUND_BUDGET_BYTES) + ' budget. It may not open in the Capy Drive viewer. Build without --inline to write a linked round instead.');
       process.exitCode = 1;
     }
+    console.log(pathToFileURL(resolve(output)).href);
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }
