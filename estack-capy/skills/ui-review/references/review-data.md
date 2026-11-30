@@ -41,7 +41,7 @@
     { "id": "checkout-filled-desktop", "app": "web", "surface": "Checkout", "kind": "route", "state": "filled", "role": "buyer", "platform": "desktop-web", "files": ["apps/web/src/checkout/Reminder.tsx"], "comparison": "request-reminder" },
     { "id": "receipt-empty-desktop", "app": "web", "surface": "Receipt", "kind": "route", "state": "empty", "role": "buyer", "platform": "desktop-web", "files": ["apps/web/src/checkout/Reminder.tsx"], "comparison": "receipt-empty", "sameOnOtherPlatform": "The empty receipt is one centered line at both widths" },
     { "id": "checkout-filled-mobile", "app": "web", "surface": "Checkout", "kind": "route", "state": "filled", "role": "buyer", "platform": "mobile-web", "files": ["apps/web/src/checkout/Reminder.tsx"], "uncovered": "The mobile layout needs a seeded cart the dev data lacks",
-      "waiver": { "by": "Evan", "at": "2026-11-25T07:10:00Z", "quote": "skip mobile checkout this round" } }
+      "waiver": { "by": "Reviewer name", "at": "2026-11-25T07:10:00Z", "quote": "skip mobile checkout this round" } }
   ]
 }
 ```

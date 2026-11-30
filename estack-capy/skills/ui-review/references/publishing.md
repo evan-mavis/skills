@@ -4,9 +4,9 @@ Keep UI review image-only. QA uses `capture` for video evidence after design and
 
 ## Attach review images to the PR
 
-Rounds with real dev data (copies of production) stay local on the reviewer's machine. Never commit them or publish them publicly, for example with `tools.pr.uploadAsset`, unless Evan explicitly says so.
+Round folders stay local on the reviewer's machine, because dev data may be copied from production. Never commit them or publish them publicly, for example with `tools.pr.uploadAsset`, unless the reviewer asks for it.
 
-Evan explicitly accepted public final PR review images and QA recordings at 2026-11-25 02:50-02:52 UTC in DevEx, saying "this is totally fine" after disclosure that `tools.pr.uploadAsset` returns public, unauthenticated URLs and dev data is copied from production. This decision permits those final artifacts, not the round folders; it never permits secrets or credentials.
+Final PR review images are public by default. `tools.pr.uploadAsset` returns public, unauthenticated URLs, and the images may show dev data copied from production. This default covers the final images, not the round folders, and never permits secrets or credentials.
 
 1. Build the final doc with `node <skill>/scripts/build-round.mjs <review-directory> --final <review-directory>/rounds/final/final.html`.
 2. Publish the final review images with `tools.pr.uploadAsset` and embed exactly the Markdown the tool prescribes in the PR body.

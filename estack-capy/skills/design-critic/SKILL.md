@@ -18,7 +18,7 @@ Add a rule only from evidence and only after Evan approves it. Never from your o
 Input is the built screens on the branch, plus the design-decisions section of the Linear spec.
 
 1. List every screen, state, and viewport under review, and the decision each one implements.
-2. Capture the screens the way [ui-review's capture guidance](../ui-review/references/capture-metadata.md) describes, so a later review round can compare against the same evidence.
+2. Capture the screens the way the `ui-review` skill's capture guidance in `references/capture-metadata.md` describes, so a later review round can compare against the same evidence.
 3. Check each rule in the taste file against each screen. One row per rule and screen: pass, fail, or not applicable, with the evidence. Name the screen, the state, and exactly what you saw.
 4. Check the screens against the recorded decisions. A screen that contradicts a recorded decision fails. A recorded decision with no matching screen is a gap.
 5. Send the failures back to whoever owns the code as a fix list: one line per failure, the rule id, and the evidence. Do not hand Evan a screen that breaks a rule his file already records.

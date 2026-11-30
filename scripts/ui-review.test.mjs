@@ -235,7 +235,7 @@ test('round trips the copied decisions text', () => {
 });
 
 for (const [name, mutate, message] of [
-  ['missing header', text => text.replace('ui-review decisions v1', 'notes'), /No ui-review decisions/],
+  ['missing header', text => text.replace('ui-review decisions v2', 'notes'), /No ui-review decisions/],
   ['cut off text', text => text.replace(/\nend\n$/, '\n'), /cut off/],
   ['unknown decision', text => text.replace('decision: approved', 'decision: maybe'), /Unknown decision/],
 ]) test('rejects decisions with ' + name, () => {
@@ -291,7 +291,7 @@ test('builds one self-contained html round with a clipboard fallback', () => wit
   assert.doesNotMatch(html, /id="export-(?:panel|text|status)"/);
   assert.match(html, /navigator\.clipboard/);
   assert.match(html, /execCommand/);
-  assert.match(html, /ui-review decisions v1/);
+  assert.match(html, /ui-review decisions v2/);
   assert.doesNotMatch(html, /captures\/before\.png/);
   await assert.rejects(buildRound(directory, 'round-9', { inline: true }), /Unknown round/);
 }));
@@ -517,12 +517,12 @@ const harness = String.raw`<script>
   key('ArrowRight'); result.arrow = state();
   el('approve').click(); await wait(200); result.last = state();
   go(0);
-  document.querySelector('#pair .shot[data-side="1"]').click();
+  document.querySelector('#pair [data-enlarge="1"]').click();
   result.lightbox = { open: !el('lightbox').hidden, side: el('lightbox').querySelector('.shot').dataset.side, buttons: el('lightbox').querySelectorAll('button').length };
   key('ArrowLeft'); result.lightboxLeft = { side: el('lightbox').querySelector('.shot').dataset.side, current };
   key('ArrowRight'); result.lightboxRight = el('lightbox').querySelector('.shot').dataset.side;
   key('Escape'); result.escape = el('lightbox').hidden;
-  document.querySelector('#pair .shot[data-side="0"]').click(); el('lightbox').click(); result.clickClose = el('lightbox').hidden;
+  document.querySelector('#pair [data-enlarge="0"]').click(); el('lightbox').click(); result.clickClose = el('lightbox').hidden;
   const handle = el('resize'), width = () => getComputedStyle(document.querySelector('aside')).width;
   result.sidebar = [width()];
   handle.dispatchEvent(new PointerEvent('pointerdown', { clientX: 20, pointerId: 1, bubbles: true })); result.sidebar.push(width());
@@ -589,7 +589,7 @@ test('drives the round in a browser: Looks good, the A key, the lightbox, resizi
     assert.deepEqual(result.copy, { label: 'Copied', added: 0, panel: false, labelLater: 'Copy all decisions' });
     assert.deepEqual(result.fallback, { command: 'copy', text: result.exported, offscreen: true, label: 'Copied', added: 0, textareas: 1 });
     assert.deepEqual(result.failed, { label: 'Copy failed', added: 0, textareas: 1, labelLater: 'Copy all decisions' });
-    assert.match(result.exported, /^ui-review decisions v1\nreview: Example review\nround: round-1\n/);
+    assert.ok(result.exported.startsWith('ui-review decisions v2\nreview: Example review\nround: round-1\ndirectory: ' + directory + '\nhead: ' + 'b'.repeat(40) + '\n'), result.exported);
     const list = toFixList(parseDecisions(result.exported), JSON.parse(await readFile(join(directory, 'review.json'), 'utf8')));
     assert.deepEqual(list.approved.map(item => item.id), [first, third]);
     assert.deepEqual(list.implicitlyApproved.map(item => item.id), [second]);
@@ -757,7 +757,7 @@ async function withRoundPage(directory, { before = '', seed } = {}, check) {
 test('marks and comments autosave and survive a reload', { skip: !chrome && 'no Chrome found; set CHROME_PATH' }, () => withReview(designReview, async (run, directory) => withRoundPage(directory, {}, async open => {
   const marked = await open('?phase=mark');
   const expected = { approved: ['round-1/reminder'], comments: { 'round-1/tablet': 'Tighten the gap\nMatch the card radius' } };
-  assert.deepEqual(JSON.parse(marked.stored), expected);
+  assert.deepEqual(JSON.parse(marked.stored), { ...expected, pins: {}, applies: {} });
   const reloaded = await open();
   assert.deepEqual({ approved: reloaded.approved, comments: reloaded.comments }, expected);
   assert.equal(reloaded.checked, true);
@@ -832,7 +832,7 @@ test('--seed rejects decisions from another round or for comparisons the round d
   const built = spawnSync(process.execPath, [cli, directory, 'round-1', output, '--seed', file], { encoding: 'utf8' });
   assert.equal(built.status, 0, built.stderr);
   const data = JSON.parse(/<script id="review-data" type="application\/json">(.*?)<\/script>/s.exec(await readFile(output, 'utf8'))[1]);
-  assert.deepEqual(data.seed, { approved: ['round-1/spacing'], comments: {} });
+  assert.deepEqual(data.seed, { approved: ['round-1/spacing'], comments: {}, pins: {}, applies: {} });
   assert.equal(spawnSync(process.execPath, [cli, directory, 'round-1', output, '--seed'], { encoding: 'utf8' }).status, 1);
   assert.equal((await buildRound(directory, 'round-1', { output })).includes('"seed":null'), true);
 }));
@@ -958,3 +958,167 @@ test('the sidebar accordion ignores corrupt or stale saved state', { skip: !chro
     }));
   }
 });
+
+const v1Paste = [
+  'ui-review decisions v1',
+  'review: Example review',
+  'round: round-1',
+  'item: round-1/reminder',
+  'title: Request reminder',
+  'decision: approved',
+  'comment: move this lower above the listings',
+  'item: round-1/spacing',
+  'title: Card spacing',
+  'decision: comment',
+  'comment: Did we strip the discount badges?',
+  '  ',
+  '  keep the free shipping badge',
+  'end',
+  '',
+].join('\n');
+
+test('a v1 paste still parses into a fix list without a head check', () => {
+  const data = review();
+  data.coverage.head = 'c'.repeat(40);
+  data.rounds[0].comparisons.push(comparison('spacing', { title: 'Card spacing' }));
+  const parsed = parseDecisions(v1Paste);
+  assert.equal(parsed.version, 1);
+  assert.equal(parsed.head, null);
+  assert.equal(parsed.items[1].comment, 'Did we strip the discount badges?\n\nkeep the free shipping badge');
+  assert.deepEqual(parsed.items.map(item => [item.applies, item.pins]), [[null, []], [null, []]]);
+  const list = toFixList(parsed, data);
+  assert.deepEqual(list.fixes.map(item => [item.id, item.requests, item.approvedOtherwise]), [['round-1/reminder', ['move this lower above the listings'], true], ['round-1/spacing', ['keep the free shipping badge'], false]]);
+  assert.deepEqual(list.questions.map(item => item.text), ['Did we strip the discount badges?']);
+  assert.throws(() => parseDecisions(v1Paste.replace('decision: approved', 'decision: approved\npin: 1 after 2,3')), /Unreadable decisions line: pin/);
+});
+
+const v2Review = () => {
+  const data = review();
+  data.rounds[0].comparisons.push(comparison('spacing', { title: 'Card spacing' }));
+  data.rounds[0].comparisons[0].after.regions.push({ x: 24, y: 16, width: 4, height: 4, label: 'Footer link' });
+  return data;
+};
+const v2Input = data => ({
+  title: data.title, round: 'round-1', directory: '/tmp/reviews/example', head: data.coverage.head,
+  items: [
+    { id: 'round-1/reminder', title: 'Request reminder', approved: false, comment: 'Use the brand purple', applies: 'both platforms', pins: [
+      { side: 'after', x: 26.4, y: 18, comment: 'Underline this link' },
+      { side: 'before', x: 10, y: 6, comment: 'Why was this here?' },
+      { side: 'after', x: 2, y: 2, comment: '' },
+    ] },
+    { id: 'round-1/spacing', title: 'Card spacing', approved: true, applies: 'everywhere' },
+  ],
+});
+
+test('a v2 paste carries the directory, head, applies-to, and pins into the fix list', () => {
+  const data = v2Review();
+  const text = formatDecisions(v2Input(data));
+  assert.match(text, /^ui-review decisions v2\nreview: Example review\nround: round-1\ndirectory: \/tmp\/reviews\/example\nhead: b{40}\n/);
+  assert.match(text, /applies: both platforms\ncomment: Use the brand purple\npin: 1 after 26,18 Underline this link\npin: 2 before 10,6 Why was this here\?\npin: 3 after 2,2\n/);
+  assert.doesNotMatch(text, /applies: everywhere/);
+  const parsed = parseDecisions(text);
+  assert.equal(parsed.version, 2);
+  assert.deepEqual([parsed.directory, parsed.head], ['/tmp/reviews/example', 'b'.repeat(40)]);
+  assert.deepEqual(parsed.items[0].pins, [
+    { number: 1, side: 'after', x: 26, y: 18, unit: 'px', comment: 'Underline this link' },
+    { number: 2, side: 'before', x: 10, y: 6, unit: 'px', comment: 'Why was this here?' },
+    { number: 3, side: 'after', x: 2, y: 2, unit: 'px', comment: '' },
+  ]);
+  const list = toFixList(parsed, data);
+  assert.equal(list.head, 'b'.repeat(40));
+  const [fix] = list.fixes;
+  assert.equal(fix.applies, 'both platforms');
+  assert.deepEqual(fix.requests, ['Use the brand purple']);
+  assert.deepEqual(fix.pins.map(pin => [pin.number, pin.side, pin.region, pin.requests]), [[1, 'after', 'Footer link', ['Underline this link']], [3, 'after', 'Reminder', []]]);
+  assert.deepEqual(list.questions.map(item => [item.pin, item.region, item.text]), [[2, 'Reminder', 'Why was this here?']]);
+  assert.deepEqual(list.approved.map(item => [item.id, item.applies]), [['round-1/spacing', null]]);
+  const markdown = renderFixList(list);
+  assert.match(markdown, /Head b{40}, review directory \/tmp\/reviews\/example/);
+  assert.match(markdown, /1\. Request reminder \(round-1\/reminder, judgment, applies to both platforms\)\n   - Use the brand purple\n   - Pin 1, after at 26,18, near "Footer link": Underline this link\n   - Pin 3, after at 2,2, near "Reminder"\n/);
+  assert.match(markdown, /pin 2 near "Reminder"\): "Why was this here\?"/);
+});
+
+test('a v2 paste maps percent pins and rejects a stale head, unknown applies-to, or a broken pin', () => {
+  const data = v2Review();
+  const text = formatDecisions(v2Input(data));
+  const percent = parseDecisions(text.replace('pin: 1 after 26,18', 'pin: 1 after 81.25%,75%'));
+  assert.deepEqual(toFixList(percent, data).fixes[0].pins[0], { number: 1, side: 'after', x: 81.25, y: 75, unit: 'percent', region: 'Footer link', requests: ['Underline this link'] });
+  assert.throws(() => toFixList(parseDecisions(text.replace('head: ' + 'b'.repeat(40), 'head: ' + 'd'.repeat(40))), data), /made on head d{40}, but review\.json now names b{40}/);
+  assert.throws(() => parseDecisions(text.replace('applies: both platforms', 'applies: some screens')), /Unknown applies-to/);
+  assert.throws(() => parseDecisions(text.replace('pin: 3 after 2,2', 'pin: 3 middle 2,2')), /Unreadable pin/);
+  assert.throws(() => parseDecisions(text.replace('pin: 3 after 2,2', 'pin: 3 after 2%,2')), /Unreadable pin/);
+});
+
+test('--seed carries v2 pins and applies-to into the page, converting percent to pixels', () => withReview(designReview, async (run, directory) => {
+  const output = join(directory, 'round.html');
+  const seed = formatDecisions({ title: 'Example review', round: 'round-1', directory, head: 'b'.repeat(40), items: [
+    { id: 'round-1/reminder', title: 'Request reminder', approved: false, applies: 'this screen', pins: [{ side: 'after', x: 8, y: 6, comment: 'Bigger' }] },
+  ] }).replace('pin: 1 after 8,6', 'pin: 1 after 50%,25%');
+  const data = JSON.parse(/<script id="review-data" type="application\/json">(.*?)<\/script>/s.exec(await buildRound(directory, 'round-1', { output, seed }))[1]);
+  assert.deepEqual(data.seed.pins, { 'round-1/reminder': [{ side: 'after', x: 16, y: 6, comment: 'Bigger' }] });
+  assert.deepEqual(data.seed.applies, { 'round-1/reminder': 'this screen' });
+  assert.equal(data.head, 'b'.repeat(40));
+  assert.equal(data.directory, directory);
+}));
+
+const pinHarness = String.raw`<script>
+(async () => {
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  const phase = new URLSearchParams(location.search).get('phase');
+  const result = {};
+  await wait(300);
+  const clickAt = (index, fx, fy) => {
+    const img = el('pair').querySelectorAll('img')[index], box = img.getBoundingClientRect();
+    img.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: box.left + box.width * fx, clientY: box.top + box.height * fy }));
+  };
+  const type = (node, text) => { node.value = text; node.dispatchEvent(new Event('input', { bubbles: true })); };
+  if (phase === 'pin') {
+    clickAt(1, 0.25, 0.25);
+    result.focused = document.activeElement === el('pins').querySelector('textarea[data-pin="0"]');
+    type(document.activeElement, 'Make this bolder');
+    clickAt(0, 0.5, 0.5);
+    clickAt(1, 0.9, 0.9);
+    result.lightbox = el('lightbox').hidden;
+    el('pins').querySelector('[data-remove="2"]').click();
+    el('applies').querySelector('[data-applies="both platforms"]').click();
+    el('applies').querySelector('[data-applies="everywhere"]').click();
+    el('applies').querySelector('[data-applies="everywhere"]').click();
+    el('applies').querySelector('[data-applies="both platforms"]').click();
+    let clipboard = null;
+    navigator.clipboard.writeText = async text => { clipboard = text; };
+    el('export').click(); await wait(50);
+    result.exported = clipboard;
+  }
+  result.dots = [...el('pair').querySelectorAll('.shot')].map(shot => [...shot.querySelectorAll('.pin-dot')].map(dot => dot.textContent + '@' + dot.style.left + ',' + dot.style.top));
+  result.pinList = [...el('pins').querySelectorAll('li')].map(li => li.querySelector('.side').textContent + ':' + li.querySelector('textarea').value);
+  result.pressed = [...el('applies').querySelectorAll('[aria-pressed="true"]')].map(button => button.dataset.applies);
+  result.mark = document.querySelector('#nav a.row').dataset.mark || '';
+  result.copyLabel = el('export').textContent;
+  const output = document.createElement('output');
+  output.id = 'results';
+  output.textContent = JSON.stringify(result);
+  document.body.append(output);
+})();
+</script>`;
+
+test('pins: clicking a screenshot drops a numbered pin with its own comment, and the applies-to chip exports and survives a reload', { skip: !chrome && 'no Chrome found; set CHROME_PATH' }, () => withReview(designReview, async (run, directory) => {
+  const page = join(directory, 'round.html');
+  await writeFile(page, (await buildRound(directory, 'round-1', { output: page })).replace('</body>', pinHarness + '</body>'));
+  const profile = await mkdtemp(join(tmpdir(), 'ui-review-chrome-'));
+  try {
+    const pinned = await openRound(page, profile, '?phase=pin');
+    assert.equal(pinned.focused, true);
+    assert.equal(pinned.lightbox, true);
+    assert.deepEqual(pinned.dots, [['2@50%,50%'], ['1@25%,25%']]);
+    assert.deepEqual(pinned.pinList, ['after:Make this bolder', 'before:']);
+    assert.deepEqual(pinned.pressed, ['both platforms']);
+    assert.equal(pinned.mark, 'comment');
+    assert.match(pinned.exported, /\nitem: round-1\/reminder\ntitle: Request reminder\ndecision: comment\napplies: both platforms\npin: 1 after 8,6 Make this bolder\npin: 2 before 16,12\nitem: /);
+    const list = toFixList(parseDecisions(pinned.exported), JSON.parse(await readFile(join(directory, 'review.json'), 'utf8')));
+    assert.deepEqual(list.fixes.map(fix => [fix.id, fix.applies, fix.pins.map(pin => [pin.number, pin.region, pin.requests])]), [['round-1/reminder', 'both platforms', [[1, 'Reminder', ['Make this bolder']], [2, 'Reminder', []]]]]);
+    const reloaded = await openRound(page, profile);
+    assert.deepEqual([reloaded.dots, reloaded.pinList, reloaded.pressed, reloaded.mark], [pinned.dots, pinned.pinList, pinned.pressed, 'comment']);
+  } finally {
+    await rm(profile, { recursive: true, force: true });
+  }
+}));

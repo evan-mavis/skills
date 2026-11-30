@@ -39,7 +39,7 @@ Variants must disagree about structure: layout, information hierarchy, or the pr
 
 ## Capture the variants
 
-Screenshot every variant at the app's real viewport through the browser tools, with the variant key in the filename. Keep the originals with their provenance, following the [capture guidance](../ui-review/references/capture-metadata.md).
+Screenshot every variant at the app's real viewport through the browser tools, with the variant key in the filename. Keep the originals with their provenance, following the `ui-review` skill's capture guidance in `references/capture-metadata.md`.
 
 When an interaction needs to move, resolve the video capture skill from the available skill catalog and record through it. Do not hand-roll a recorder.
 

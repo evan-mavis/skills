@@ -43,7 +43,7 @@ Use poteto-mode for substantive work. Name an individual skill when the user wan
 | Bring formal checks back in line after covered code changes | [Maintain formal verification skill](../maintain-formal-verification-skill/SKILL.md) |
 | Show user behavior and bug paths from a TLA+ model, or turn an agreed chart into a model | [Statechart](../statechart/SKILL.md) |
 | Record video proof or a guided walkthrough | Resolve `capture` from the available skill catalog, following [Record a demo](../poteto-mode/references/video-recording.md) |
-| Capture image-only UI comparisons | [UI review](../ui-review/SKILL.md), without video delegation |
+| Capture image-only UI comparisons | The `ui-review` skill, without video delegation |
 | Vet a measured performance number | [Benchmark checklist](../benchmark-checklist/SKILL.md) |
 | Prevent repeated agent mistakes | [Correct](../correct/SKILL.md) |
 

@@ -60,6 +60,16 @@ function seedState(text, review, round, items) {
   return {
     approved: parsed.items.filter(entry => entry.decision === 'approved').map(entry => entry.id),
     comments: Object.fromEntries(parsed.items.filter(entry => entry.comment).map(entry => [entry.id, entry.comment])),
+    pins: Object.fromEntries(parsed.items.filter(entry => entry.pins.length).map(entry => {
+      const item = items.find(candidate => candidate.id === entry.id);
+      return [entry.id, entry.pins.map(pin => {
+        const side = item[pin.side];
+        if (!side) throw new Error('A seed pin sits on a missing ' + pin.side + ' image: ' + entry.id);
+        const scale = (value, size) => pin.unit === 'percent' ? Math.round(value / 100 * size) : value;
+        return { side: pin.side, x: scale(pin.x, side?.width), y: scale(pin.y, side?.height), comment: pin.comment };
+      })];
+    })),
+    applies: Object.fromEntries(parsed.items.filter(entry => entry.applies).map(entry => [entry.id, entry.applies])),
   };
 }
 
@@ -112,7 +122,7 @@ export async function buildRound(directory, roundId, { final = false, inline = f
     : await Promise.all(round.comparisons.filter(comparison => !comparison.archived).map(comparison => item(round, comparison)));
   const generic = final ? genericLabels(items) : [];
   if (generic.length) throw new Error('Label gate: ' + generic.length + ' highlight regions carry a generic label: ' + generic.join(', ') + '. Name what the user sees change in each, or drop the region, before the final doc.');
-  const data = { mode: final ? 'final' : 'round', title: review.title, heading: heading(review), summary: review.summary, groups: review.issues,
+  const data = { mode: final ? 'final' : 'round', title: review.title, directory: root, head: review.coverage?.head || '', heading: heading(review), summary: review.summary, groups: review.issues,
     round: { id: round.id, label: final ? 'Final design' : round.label, summary: final ? review.summary : round.summary }, items, earlier, coverage: coverageSummary(review),
     seed: seed === undefined ? null : seedState(seed, review, round, items) };
   const html = (await readFile(template, 'utf8'))

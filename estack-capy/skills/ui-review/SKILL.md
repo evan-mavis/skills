@@ -75,7 +75,7 @@ Add `--inline` only where a single file is required, such as the optional Drive 
 
 A crew thread only captures. The coordinating agent collects every capture and `review.json` entry and builds the single round.
 
-Deliver a round by copying the whole round folder to the reviewer's machine with `tools.transfer.files`. For Evan, that is his MacBook Pro at `~/airgoods-review/<round-id>/`. The reviewer opens the HTML there from `file://`. End the delivery message with the round's `file://` link on the reviewer's machine: the copy's absolute path, such as `file:///Users/evanmavis/airgoods-review/round-1/round-1.html`, not the path on the machine that built it. When the reviewer works on the build machine, use the link the build printed. A delivery without the link is incomplete. The page autosaves each Looks good mark and comment, and which sidebar sections are open, in the browser's local storage, keyed by review title and round id, and restores them on reload. It ignores stored state that does not parse or names comparisons or sections the round no longer shows.
+Deliver a round to the reviewer's own computer. Before the first delivery, list their paired devices with `tools.machine.list` and recommend one online device and a folder in their home directory, such as `~/<repo>-review/<round-id>/`. Never recommend Desktop, Documents, or Downloads: macOS blocks Capy there until someone clicks Allow. Confirm the device and folder with the reviewer once, and reuse them for later rounds. Copy the whole round folder there with `tools.transfer.files`. The reviewer opens the HTML there from `file://`. End the delivery message with the round's `file://` link on the reviewer's machine: the copy's absolute path, such as `file:///Users/<user>/<repo>-review/round-1/round-1.html`, not the path on the machine that built it. When the reviewer works on the build machine, use the link the build printed. A delivery without the link is incomplete. The page autosaves each Looks good mark, comment, pin, and applies-to choice, and which sidebar sections are open, in the browser's local storage, keyed by review title and round id, and restores them on reload. It ignores stored state that does not parse or names comparisons or sections the round no longer shows.
 
 To carry decisions into a rebuilt round, save the reviewer's copied decisions text for that round to a file and add `--seed <decisions.txt>` to the build. The build fails when the text belongs to another review or round, or names a comparison the round does not show. The page starts from the seed only when the browser holds no saved state for that round.
 
@@ -83,11 +83,12 @@ To carry decisions into a rebuilt round, save the reviewer's copied decisions te
 
 - A sidebar titled `PR #<pr>: <feature>` when `review.json` sets them, with a coverage line (inventory items captured, waived, and uncovered), one row per comparison: a device icon, the truncated title, a review mark, and a tooltip with the full title and device on hover. The mark is an empty box until the reviewer acts, a purple ✓ for Looks good, and a black ! for a comment, which wins over Looks good. A reviewed row's title dims to 50% except on the current row. Marks update as the reviewer works and reflect autosaved or seeded state on load. A collapsed **Not captured · N** section comes last and lists each uncaptured item with its reason on hover. Drag its right edge to resize it from 180 to 560px; double-click resets it to 268px. The page remembers the width when the viewer allows storage. Below 600px the sidebar stacks above the comparison.
 - A **Looks good** box at the top right of each comparison. Checking it, or pressing **A** outside a text field, approves the comparison and moves to the next one after 140 ms. Unchecking does not move. **←** and **→** step between comparisons.
-- A **Comments to address** box.
-- Clicking a screenshot opens it full screen. **←** and **→** switch between Before and After, and Esc or any click closes it.
+- Pins. Clicking a Before or After screenshot drops a numbered pin at that spot and focuses a comment box for it under the pair. Each pin keeps its side and its position in the capture's original pixels; × removes it. A pin marks the comparison with !, even without a comment. Pins replace separate screenshots of what to fix.
+- A **Comments to address** box, with optional **This screen**, **Both platforms**, and **Everywhere** chips for what the comment and pins apply to. Clicking the selected chip clears it.
+- **Enlarge** above each screenshot opens it full screen. **←** and **→** switch between Before and After, and Esc or any click closes it.
 - A footer with **Highlight changes**, **Previous**, **Next**, and **Copy all decisions**. Copying writes the decisions text to the clipboard and adds no UI. The button reads **Copied** for 1.6 s, or **Copy failed** when the browser blocks both the clipboard API and the `execCommand` fallback.
 
-Open the built file from `file://` in a browser before handing it over. Check that it renders, that both images load and open in the lightbox, that the overlay toggle works, that **Copy all decisions** changes its label to **Copied**, and that marks and open sidebar sections survive a reload.
+Open the built file from `file://` in a browser before handing it over. Check that it renders, that both images load and open in the lightbox, that the overlay toggle works, that clicking a screenshot drops a pin with its own comment, that an applies-to chip toggles, that **Copy all decisions** changes its label to **Copied** and the copied text carries the pins and chip, and that marks, pins, and open sidebar sections survive a reload.
 
 ## Later rounds
 
@@ -110,13 +111,13 @@ The final build fails and names each open item until it is captured or waived, a
 
 ## Read the decisions
 
-The reviewer pastes the copied block into the thread. Turn it into a fix list:
+The reviewer pastes the copied block into the thread. The block starts with `ui-review decisions v2`, then the review title, the round id, the review directory (where `review.json` lives), and the head commit the round was built from. Each comparison carries its decision, an optional `applies:` line (`this screen`, `both platforms`, or `everywhere`), its comment, and one `pin:` line per pin: number, side, and x,y in the capture's original pixels, then the pin's comment. Older `v1` pastes, without directory, head, applies-to, or pins, still parse. Turn the paste into a fix list:
 
 ```bash
 node <skill>/scripts/decisions.mjs <review-directory> decisions.txt --markdown
 ```
 
-It fails, with the reason, when the paste names another review or round, carries an unknown comparison, repeats a comparison, has an unknown decision, or is cut off. Ask for the whole block again rather than repairing it by hand.
+Run it against the review directory the paste names. It fails, with the reason, when the paste names another review or round, a head other than `coverage.head` in `review.json`, an unknown comparison, a repeated comparison, an unknown decision or applies-to value, or an unreadable pin, or when it is cut off. Ask for the whole block again rather than repairing it by hand. A head mismatch means the review moved on since the round was built: read the paste against the review that matches, or rebuild the round.
 
 The rules the parser applies:
 
@@ -124,25 +125,22 @@ The rules the parser applies:
 - A comment with no checkbox is a request. Each non-empty line is one request. A line that ends in `?` is a question, not a request, and stays open until someone answers it.
 - An item with no box and no comment is neither approved nor rejected. The fix list reports it under **Approved without comment**: after the reviewer has seen the round, silence is acceptance unless the reviewer says otherwise. Never treat silence as approval of a round they have not seen.
 - A comparison missing from the paste is not approved.
+- Each pin is located by the nearest highlight region on its side, and its comment lines are requests or questions like any other. A pin with no comment still marks a spot to fix.
+- The applies-to choice travels with the comparison's requests. Apply a `both platforms` or `everywhere` request beyond the pinned screen.
 
-Apply the UI-only requests as **Later rounds** describes, and deliver the rest to whoever owns the code. The fix list ends with the coverage count and every uncovered item. Keep the disposition of each request in `review.json` with its source, as [review data](references/review-data.md) describes, so the next round can mark it fixed or open. Write approved decisions into the design-decisions section of the Linear spec through [to-linear-spec](../to-linear-spec/SKILL.md).
+Before you change any code, post your reading of the paste to the reviewer: for each comment and pin, the screen, the element or pin and its region, and the change you plan. Start the fixes only after that read-back.
 
-Wrap up each round's taste rules once its decisions are read. Classify the feedback as [design-critic](../design-critic/SKILL.md) describes, then do one of two things:
-
-- list each proposed taste rule and send it to Evan for approval, as design-critic describes;
-- say "no new taste rules" with a one-line reason.
-
-A round's handoff is not complete without one of them.
+Apply the UI-only requests as **Later rounds** describes, and deliver the rest to whoever owns the code. The fix list ends with the coverage count and every uncovered item. Keep the disposition of each request in `review.json` with its source, as [review data](references/review-data.md) describes, so the next round can mark it fixed or open. Write approved decisions into the design-decisions section of the Linear spec, with the `to-linear-spec` skill when it is installed.
 
 ## Attach the final design doc to the PR
 
-Rounds with real dev data (copies of production) stay local on the reviewer's machine. Never commit them or publish them publicly, for example with `tools.pr.uploadAsset`, unless Evan explicitly says so.
+Round folders stay local on the reviewer's machine, because dev data may be copied from production. Never commit them or publish them publicly, for example with `tools.pr.uploadAsset`, unless the reviewer asks for it.
 
-Evan explicitly accepted public final review images for the PR. Build the final round and publish its images with `tools.pr.uploadAsset`. Embed exactly the Markdown the tool prescribes in a **Design** section with the approved judgments, variant, and reviewed revisions. Never include secrets or credentials.
+Final review images may be public on the PR. Build the final round and publish its images with `tools.pr.uploadAsset`. Embed exactly the Markdown the tool prescribes in a **Design** section with the approved judgments, variant, and reviewed revisions. Never include secrets or credentials.
 
 Keep this review image-only. QA uses `capture` for final video evidence after design and independent engineering review. A Drive link to the complete HTML remains optional, not required. Read [publishing](references/publishing.md) for the recorded decision, attachment steps, and Drive access limits.
 
 ## Handoff
 
 - **In:** the base and head revisions, the repository's verify skill, the project context's app list and native capture method, and the Linear spec or issue the review belongs to.
-- **Out:** the review directory with its coverage inventory, one round folder per cycle, each new head from UI-only fixes, the fix list and taste wrap-up for each pasted decision round, and the final design doc linked from the PR body. Every round and final doc handed over ends with its `file://` link on the reviewer's machine.
+- **Out:** the review directory with its coverage inventory, one round folder per cycle, each new head from UI-only fixes, the read-back and fix list for each pasted decision round, and the final design doc linked from the PR body. Every round and final doc handed over ends with its `file://` link on the reviewer's machine.

@@ -67,7 +67,18 @@
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
   figure { margin: 0; }
   figcaption { margin-bottom: 6px; }
-  .shot { position: relative; border: 2px solid var(--ink); background: var(--page); cursor: zoom-in; }
+  .shot { position: relative; border: 2px solid var(--ink); background: var(--page); cursor: crosshair; }
+  figcaption { display: flex; justify-content: space-between; align-items: center; }
+  figcaption button { padding: 0 6px; font: inherit; box-shadow: none; }
+  .pin-dot { position: absolute; z-index: 1; transform: translate(-50%, -50%); width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 700 11px/1 var(--mono); cursor: pointer; }
+  .pins { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+  .pins li { display: grid; grid-template-columns: auto auto 1fr auto; gap: 8px; align-items: start; }
+  .pins .pin-dot { position: static; transform: none; margin-top: 6px; }
+  .pins .side { font: 700 11px/34px var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+  .pins textarea { padding: 6px 10px; }
+  .applies { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .applies button { padding: 3px 10px; font-size: 12px; font-weight: 600; border-radius: 999px; }
+  .applies button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .shot img { display: block; width: 100%; height: auto; }
   .shot svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .hide-highlights .overlay { display: none; }
@@ -98,6 +109,7 @@
   #lightbox { position: fixed; inset: 0; z-index: 30; background: var(--scrim); overflow: auto; padding: 16px; display: flex; justify-content: center; align-items: flex-start; cursor: zoom-out; }
   #lightbox[hidden] { display: none; }
   #lightbox .shot { width: min(100%, var(--natural)); flex: none; border-color: var(--page); cursor: zoom-out; }
+  #lightbox .pin-dot { pointer-events: none; }
   @media (max-width: 600px) { body { grid-template-columns: 1fr; } aside { position: static; height: auto; max-height: 34dvh; border-right: 0; border-bottom: 2px solid var(--ink); } .resize { display: none; } .bar { left: 0; padding: 12px 18px; } main { padding: 20px 18px 200px; } .pair { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -122,9 +134,11 @@
   <p class="look" id="item-look" hidden></p>
   <p class="gap" id="item-gap" hidden></p>
   <div class="pair" id="pair"></div>
+  <ol class="pins" id="pins" aria-label="Pins"></ol>
   <div class="copy" id="item-copy" hidden></div>
   <label class="field" for="comment">Comments to address</label>
-  <textarea id="comment" rows="3" placeholder="What should change? One request per line."></textarea>
+  <textarea id="comment" rows="3" placeholder="What should change? One request per line. Click a screenshot to pin a spot."></textarea>
+  <div class="applies" id="applies" role="group" aria-label="Applies to"><button type="button" data-applies="this screen" aria-pressed="false">This screen</button><button type="button" data-applies="both platforms" aria-pressed="false">Both platforms</button><button type="button" data-applies="everywhere" aria-pressed="false">Everywhere</button></div>
   <section class="earlier" id="earlier" hidden>
     <h3>Earlier comments</h3>
     <ul id="earlier-list"></ul>
@@ -147,6 +161,9 @@ const FORMAT_DECISIONS = __UI_REVIEW_FORMAT__;
 const data = JSON.parse(document.getElementById('review-data').textContent);
 const approved = new Set(data.items.filter(item => item.approved).map(item => item.id));
 const comments = new Map(data.items.map(item => [item.id, '']));
+const pins = new Map(data.items.map(item => [item.id, []]));
+const applies = new Map();
+const APPLIES = ['this screen', 'both platforms', 'everywhere'];
 const SIDES = ['Before', 'After'];
 const ICONS = {
   desktop: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
@@ -173,7 +190,7 @@ el('round').textContent = data.round.label + ' · ' + data.items.length + (data.
 const coverage = data.coverage;
 el('coverage').textContent = 'Coverage ' + coverage.captured + ' / ' + coverage.inventory + ' captured' + (coverage.waived ? ' · ' + coverage.waived + ' waived' : '') + (coverage.uncovered ? ' · ' + coverage.uncovered + ' uncovered' : '');
 const icon = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>';
-const markOf = id => comments.get(id).trim() ? 'comment' : approved.has(id) ? 'approved' : '';
+const markOf = id => comments.get(id).trim() || pins.get(id).length ? 'comment' : approved.has(id) ? 'approved' : '';
 const sections = [...data.groups.filter(group => data.items.some(entry => entry.issueId === group.id)).map(group => 'group:' + group.id), ...(coverage.gaps.length ? ['gaps'] : [])];
 let accordion = {};
 try {
@@ -196,11 +213,19 @@ function nav() {
 
 function frame(side, label) {
   const rects = side.regions.map(region => '<rect x="' + region.x + '" y="' + region.y + '" width="' + region.width + '" height="' + region.height + '" fill="' + (label === 'Before' ? 'rgba(214,73,73,.14)' : 'rgba(31,122,76,.14)') + '" stroke="' + (label === 'Before' ? 'var(--before)' : 'var(--after)') + '" stroke-width="2" vector-effect="non-scaling-stroke"></rect>').join('');
-  return '<div class="shot" data-side="' + SIDES.indexOf(label) + '" style="--natural: ' + side.width + 'px"><img src="' + side.src + '" loading="lazy" width="' + side.width + '" height="' + side.height + '" alt="' + label + ' of ' + esc(item().title) + '"><svg viewBox="0 0 ' + side.width + ' ' + side.height + '" preserveAspectRatio="none" class="overlay">' + rects + '</svg></div>';
+  const dots = pins.get(item().id).map((pin, index) => pin.side !== label.toLowerCase() ? '' : '<span class="pin-dot" data-pin="' + index + '" style="left: ' + (pin.x / side.width * 100) + '%; top: ' + (pin.y / side.height * 100) + '%">' + (index + 1) + '</span>').join('');
+  return '<div class="shot" data-side="' + SIDES.indexOf(label) + '" style="--natural: ' + side.width + 'px"><img src="' + side.src + '" loading="lazy" width="' + side.width + '" height="' + side.height + '" alt="' + label + ' of ' + esc(item().title) + '"><svg viewBox="0 0 ' + side.width + ' ' + side.height + '" preserveAspectRatio="none" class="overlay">' + rects + '</svg>' + dots + '</div>';
 }
 
 function shot(side, label) {
-  return '<figure><figcaption>' + label + '</figcaption>' + (side ? frame(side, label) : '<div class="shot missing">Not captured. See the gap note above.</div>') + '</figure>';
+  return '<figure><figcaption><span>' + label + '</span>' + (side ? '<button type="button" data-enlarge="' + SIDES.indexOf(label) + '">Enlarge</button>' : '') + '</figcaption>' + (side ? frame(side, label) : '<div class="shot missing">Not captured. See the gap note above.</div>') + '</figure>';
+}
+
+function renderPins() {
+  const entry = item();
+  el('pair').innerHTML = shot(entry.before, 'Before') + shot(entry.after, 'After');
+  el('pins').innerHTML = pins.get(entry.id).map((pin, index) => '<li><span class="pin-dot">' + (index + 1) + '</span><span class="side">' + pin.side + '</span><textarea rows="1" data-pin="' + index + '" aria-label="Comment for pin ' + (index + 1) + '" placeholder="What should change here?">' + esc(pin.comment) + '</textarea><button type="button" data-remove="' + index + '" aria-label="Remove pin ' + (index + 1) + '">×</button></li>').join('');
+  for (const button of el('applies').querySelectorAll('button')) button.setAttribute('aria-pressed', String(applies.get(entry.id) === button.dataset.applies));
 }
 
 function render() {
@@ -212,7 +237,7 @@ function render() {
   el('item-look').textContent = entry.lookAt ? 'Look at: ' + entry.lookAt : '';
   el('item-gap').hidden = !entry.gap;
   el('item-gap').textContent = entry.gap || '';
-  el('pair').innerHTML = shot(entry.before, 'Before') + shot(entry.after, 'After');
+  renderPins();
   el('item-copy').hidden = !entry.copyDiff.length;
   el('item-copy').innerHTML = entry.copyDiff.map(segment => segment.type === 'remove' ? '<del>' + esc(segment.text) + '</del>' : segment.type === 'add' ? '<ins>' + esc(segment.text) + '</ins>' : esc(segment.text)).join('');
   el('approve').checked = approved.has(entry.id);
@@ -224,13 +249,19 @@ function render() {
   history.replaceState(null, '', '#' + encodeURIComponent(entry.id));
 }
 
+const isMap = value => value && typeof value === 'object' && !Array.isArray(value);
+const validPin = (id, pin) => isMap(pin) && ['before', 'after'].includes(pin.side) && data.items.find(entry => entry.id === id)[pin.side] && Number.isFinite(pin.x) && Number.isFinite(pin.y) && typeof pin.comment === 'string';
 function validState(state) {
-  if (!state || typeof state !== 'object' || !Array.isArray(state.approved) || !state.comments || typeof state.comments !== 'object' || Array.isArray(state.comments)) return false;
-  const ids = [...state.approved, ...Object.keys(state.comments)];
-  return ids.every(id => comments.has(id)) && Object.values(state.comments).every(text => typeof text === 'string');
+  if (!isMap(state) || !Array.isArray(state.approved) || !isMap(state.comments)) return false;
+  const statePins = state.pins ?? {}, stateApplies = state.applies ?? {};
+  if (!isMap(statePins) || !isMap(stateApplies)) return false;
+  const ids = [...state.approved, ...Object.keys(state.comments), ...Object.keys(statePins), ...Object.keys(stateApplies)];
+  return ids.every(id => comments.has(id)) && Object.values(state.comments).every(text => typeof text === 'string')
+    && Object.entries(statePins).every(([id, list]) => Array.isArray(list) && list.every(pin => validPin(id, pin)))
+    && Object.values(stateApplies).every(value => APPLIES.includes(value));
 }
 function saveState() {
-  const state = { approved: [...approved], comments: Object.fromEntries([...comments].filter(([, text]) => text)) };
+  const state = { approved: [...approved], comments: Object.fromEntries([...comments].filter(([, text]) => text)), pins: Object.fromEntries([...pins].filter(([, list]) => list.length)), applies: Object.fromEntries(applies) };
   try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (error) {}
 }
 let stored = null;
@@ -240,6 +271,8 @@ if (restored) {
   approved.clear();
   for (const id of restored.approved) approved.add(id);
   for (const [id, text] of Object.entries(restored.comments)) comments.set(id, text);
+  for (const [id, list] of Object.entries(restored.pins ?? {})) pins.set(id, list.map(pin => ({ side: pin.side, x: pin.x, y: pin.y, comment: pin.comment })));
+  for (const [id, value] of Object.entries(restored.applies ?? {})) applies.set(id, value);
 }
 
 function markRow(id) {
@@ -283,10 +316,42 @@ function showSide(index) {
   el('lightbox').innerHTML = frame(side, SIDES[index]);
 }
 el('pair').onclick = event => {
+  const enlarge = event.target.closest('[data-enlarge]');
+  if (enlarge) { el('lightbox').hidden = false; showSide(Number(enlarge.dataset.enlarge)); return; }
+  const dot = event.target.closest('.pin-dot');
+  if (dot) { el('pins').querySelector('textarea[data-pin="' + dot.dataset.pin + '"]').focus(); return; }
   const target = event.target.closest('.shot[data-side]');
   if (!target) return;
-  el('lightbox').hidden = false;
-  showSide(Number(target.dataset.side));
+  const index = Number(target.dataset.side), side = [item().before, item().after][index];
+  const box = target.querySelector('img').getBoundingClientRect();
+  const at = (offset, length, size) => Math.round(Math.min(Math.max(offset / length, 0), 1) * size);
+  pins.get(item().id).push({ side: SIDES[index].toLowerCase(), x: at(event.clientX - box.left, box.width, side.width), y: at(event.clientY - box.top, box.height, side.height), comment: '' });
+  saveState();
+  markRow(item().id);
+  renderPins();
+  [...el('pins').querySelectorAll('textarea')].pop().focus();
+};
+el('pins').oninput = event => {
+  const index = event.target.dataset.pin;
+  if (index === undefined) return;
+  pins.get(item().id)[Number(index)].comment = event.target.value;
+  saveState();
+};
+el('pins').onclick = event => {
+  const remove = event.target.closest('[data-remove]');
+  if (!remove) return;
+  pins.get(item().id).splice(Number(remove.dataset.remove), 1);
+  saveState();
+  markRow(item().id);
+  renderPins();
+};
+el('applies').onclick = event => {
+  const button = event.target.closest('[data-applies]');
+  if (!button) return;
+  const id = item().id;
+  applies.get(id) === button.dataset.applies ? applies.delete(id) : applies.set(id, button.dataset.applies);
+  saveState();
+  renderPins();
 };
 el('lightbox').onclick = () => { el('lightbox').hidden = true; el('lightbox').innerHTML = ''; };
 
@@ -368,7 +433,9 @@ function decisionsText() {
   return FORMAT_DECISIONS({
     title: data.title,
     round: data.round.id,
-    items: data.items.map(entry => ({ id: entry.id, title: entry.title, approved: approved.has(entry.id), comment: comments.get(entry.id) })),
+    directory: data.directory,
+    head: data.head,
+    items: data.items.map(entry => ({ id: entry.id, title: entry.title, approved: approved.has(entry.id), comment: comments.get(entry.id), applies: applies.get(entry.id), pins: pins.get(entry.id) })),
   });
 }
 
