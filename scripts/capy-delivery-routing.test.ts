@@ -20,8 +20,8 @@ test('approval sources and cross-Captain reports do not widen authorization', ()
   expect(delivery).toContain('Do not prototype or build from "approved" alone');
   expect(delivery).toContain('Do not make the user relay it');
   expect(delivery).toContain("user's exact words, thread or comment reference, timestamp, approved artifact revision, and limits");
-  expect(delivery).toContain('neither transfers its crew nor makes its reports automatically reach the coordinator');
-  expect(delivery).toContain('Require an explicit `message_agent` report');
+  expect(delivery).toContain('neither transfers its crew nor makes its reports automatically reach the next stage');
+  expect(delivery).toContain('Require an explicit `message_agent` handoff');
   expect(delivery).toContain('Do not create a Capy shadow issue');
 });
 
@@ -48,12 +48,12 @@ test('reusable delivery skills contain no personal Captain roster', () => {
 
 test('PR review precedes independent engineering review and final QA video', () => {
   const stages = delivery.slice(delivery.indexOf('#### Run the stages in order'), delivery.indexOf('#### Own CI'));
-  for (const stage of ['open the PR before design review', 'image-only `ui-review`', 'independent engineering specialist', 'independent acceptance specialist']) {
+  for (const stage of ['open the PR before design review', 'image-only `ui-review`', 'independent engineering reviewer', 'independent acceptance specialist']) {
     expect(stages.indexOf(stage)).toBeGreaterThanOrEqual(0);
   }
   expect(stages.indexOf('open the PR before design review')).toBeLessThan(stages.indexOf('image-only `ui-review`'));
-  expect(stages.indexOf('image-only `ui-review`')).toBeLessThan(stages.indexOf('independent engineering specialist'));
-  expect(stages.indexOf('independent engineering specialist')).toBeLessThan(stages.indexOf('independent acceptance specialist'));
+  expect(stages.indexOf('image-only `ui-review`')).toBeLessThan(stages.indexOf('independent engineering reviewer'));
+  expect(stages.indexOf('independent engineering reviewer')).toBeLessThan(stages.indexOf('independent acceptance specialist'));
   expect(stages).toContain('use `capture` for the final PR video evidence');
   expect(stages).toContain('Later UI fixes require affected acceptance journeys and video evidence again');
   for (const file of ['poteto-mode/playbooks/feature.md', 'poteto-mode/playbooks/opening-a-pr.md']) {
@@ -68,7 +68,7 @@ test('only the acceptance specialist watches CI and scoped specialists bypass Ba
   expect(delivery).toContain('Confirm fully green CI on the final head');
   expect(mode).toContain('specialists do not poll, wait on, or babysit CI');
   expect(read('poteto-mode/playbooks/babysit.md')).toContain('A bounded specialist stage never starts Babysit');
-  expect(read('estack/references/personal-defaults.md')).toContain("delivery coordinator's final merge package");
+  expect(read('estack/references/personal-defaults.md')).toContain("acceptance specialist's final merge package");
 });
 
 test('public review images and QA video are accepted without changing media ownership', () => {
@@ -80,4 +80,49 @@ test('public review images and QA video are accepted without changing media owne
   }
   expect(read('ui-review/references/publishing.md')).toContain('Drive link is allowed, not required');
   expect(delivery).toContain('"this is totally fine"');
+});
+
+test('stages hand off directly through the delivery issue with no coordinator', () => {
+  expect(delivery).toContain('No coordinator routes work');
+  expect(delivery).toContain('Every handoff names the delivery issue, moves the issue to the new stage, and comments on the issue what was handed off');
+  expect(delivery).toContain('Chief of Staff is a read-only status view and never routes work');
+  expect(delivery).toContain('A status view reads the issue and never routes work');
+  const scoped = mode.slice(mode.indexOf('## Scoped stages'), mode.indexOf('## Writing the reply'));
+  expect(scoped).toContain('hand off directly to the next stage');
+  expect(scoped).toContain('move it to the new stage');
+  expect(estack).toContain('Hand off directly to the next stage when your gate passes');
+  expect(delivery.replace('No coordinator routes work', '')).not.toContain('coordinator');
+  expect(scoped).not.toContain('coordinator');
+  for (const file of ['estack/SKILL.md', 'estack/references/personal-defaults.md', 'poteto-mode/playbooks/opening-a-pr.md', 'poteto-mode/playbooks/feature.md', 'poteto-mode/playbooks/babysit.md', 'prove-it-ships/SKILL.md']) {
+    expect(read(file)).not.toMatch(/coordinator|\bCEO\b/);
+  }
+  const readme = read('../README.md');
+  expect(readme).not.toMatch(/\bCEO\b/);
+  expect(readme).toContain('Chief of Staff | Read-only status');
+});
+
+test('the planner holds kickoff and answers scope questions mid-run', () => {
+  expect(delivery).toContain("The user's explicit go for the named scope");
+  expect(delivery).toContain('the planner answers product and scope questions from every stage');
+  expect(delivery).toContain('Escalate to the user only when the spec does not cover the question');
+  expect(delivery).toContain('goes to the planner as a question instead');
+  expect(mode).toContain('Ask the planner product and scope questions');
+  expect(read('prove-it-ships/SKILL.md')).toContain('ask PM instead');
+  expect(read('prove-it-ships/SKILL.md')).toContain('Post status on the delivery issue');
+});
+
+test('parallel features stay separate and share exclusive resources one at a time', () => {
+  expect(delivery).toContain('Each feature has one delivery issue');
+  expect(delivery).toContain('each with its own delivery issue, branch, and crew threads');
+  expect(delivery).toContain('Never mix feedback, findings, approvals, or evidence between features');
+  expect(delivery).toContain('run them on it one at a time');
+  expect(delivery).toContain('resolves merge conflicts with main on the feature branch and re-tests');
+});
+
+test('the acceptance specialist merges only on the user okay for that PR', () => {
+  for (const text of [delivery, mode]) {
+    expect(text).toContain('the acceptance specialist runs the final PR merge into its base only after the user explicitly okays that PR');
+    expect(text).toContain('It never merges a PR on its own');
+    expect(text).not.toContain('Only the user merges');
+  }
 });

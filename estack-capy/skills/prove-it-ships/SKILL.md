@@ -14,10 +14,10 @@ Test this build until we have irrefutable evidence and 100% confidence that we c
 3. Check every price and total against the data itself, not the UI.
 4. Reproduce each failure on the base branch to see whether the PR caused it.
 5. For performance, repeat the same interaction on both builds and compare timings.
-6. Fix every bug you find on a branch off the feature branch, one commit per fix. If a fix would change what the feature does (pricing logic, copy, UX, scope), ask the CEO instead.
+6. Fix every bug you find on a branch off the feature branch, one commit per fix. If a fix would change what the feature does (pricing logic, copy, UX, scope), ask PM instead.
 7. When the fix branch is green, merge it into the feature branch, then get the main PR's CI green.
 8. Re-test every affected flow at the final commit, not just the fixed ones.
-9. Keep the CEO updated as you go.
+9. Post status on the delivery issue.
 
 ## Report
 

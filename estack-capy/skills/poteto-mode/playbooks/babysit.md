@@ -2,7 +2,7 @@
 
 **You own the merge frontier. Declare a mode, clear one PR at a time, stop where the human's call begins.** Apply the selected project context's PR requirements throughout this playbook. A request to land or ship is `playbooks/shipping.md`, which begins where this playbook ends.
 
-In coordinated delivery, only the acceptance specialist monitors CI, through `prove-it-ships`. A bounded specialist stage never starts Babysit, including through PR-status or Autopilot triggers. Return the supplied head and local proof to the coordinator instead.
+In the delivery chain, only the acceptance specialist monitors CI, through `prove-it-ships`. A bounded specialist stage never starts Babysit, including through PR-status or Autopilot triggers. Record the supplied head and local proof on the delivery issue and hand off to the next stage instead.
 
 Babysitting starts when the user asks for it, which is normally once a phase or a whole stack is built, not when a PR opens. Finish the stack, get it green here, then land it through Shipping.
 

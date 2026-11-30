@@ -14,11 +14,11 @@ For a substantive engineering task or explicit Estack request:
 
 Skip casual turns and user opt-outs. Host instructions, repository instructions, and explicit user requests take precedence.
 
-## Delivery coordination and scoped stages
+## Delivery chain and scoped stages
 
-When the user explicitly hands delivery to a coordinator, use poteto-mode's [Delivery](../poteto-mode/playbooks/delivery.md) playbook. Plan approval alone is not a build kickoff. Keep standalone Estack tasks on their normal playbook.
+When the user explicitly kicks off delivery of approved scope, use poteto-mode's [Delivery](../poteto-mode/playbooks/delivery.md) playbook. Plan approval alone is not a build kickoff. Keep standalone Estack tasks on their normal playbook.
 
-A specialist receiving a bounded stage brief applies the relevant skill and proof obligations, not the whole delivery program. Follow poteto-mode's [Scoped stages](../poteto-mode/SKILL.md#scoped-stages). Do not restart planning or dispatch the next stage.
+A specialist receiving a bounded stage brief applies the relevant skill and proof obligations, not the whole delivery program. Follow poteto-mode's [Scoped stages](../poteto-mode/SKILL.md#scoped-stages). Do not restart planning. Hand off directly to the next stage when your gate passes.
 
 ## Project context
 
