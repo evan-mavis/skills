@@ -58,6 +58,7 @@
   .head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
   h2 { font-size: 24px; font-weight: 800; line-height: 1.25; letter-spacing: -.02em; margin: 0 0 6px; }
   .meta { display: flex; gap: 12px; flex-wrap: wrap; font-weight: 400; }
+  .toggles { flex: none; display: flex; gap: 8px; }
   .looks-good { flex: none; display: flex; gap: 10px; align-items: center; padding: 6px 10px; border: 2px solid var(--ink); cursor: pointer; user-select: none; }
   .looks-good:has(input:checked) { background: var(--accent); color: var(--accent-ink); }
   .looks-good input { width: 18px; height: 18px; margin: 0; cursor: pointer; accent-color: var(--ink); }
@@ -67,19 +68,29 @@
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
   figure { margin: 0; }
   figcaption { margin-bottom: 6px; }
-  .shot { position: relative; border: 2px solid var(--ink); background: var(--page); cursor: crosshair; }
+  .shot { position: relative; border: 2px solid var(--ink); background: var(--page); cursor: zoom-in; }
+  .canvas { position: relative; transition: transform .15s ease-out; }
+  .shot.zoomed { overflow: hidden; cursor: zoom-out; touch-action: none; }
+  .shot.zoomed .canvas { transform: scale(2.5); }
+  .shot.zoomed .pin-dot { transform: translate(-50%, -50%) scale(.4); }
+  body.pin-mode .shot { cursor: crosshair; }
+  .pin-dot.draft { cursor: default; }
+  .bubble { position: absolute; z-index: 2; width: 240px; max-width: calc(100% - 8px); padding: 8px; background: var(--page); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--accent); cursor: default; }
+  .bubble textarea { display: block; padding: 6px 8px; resize: none; }
+  .bubble textarea:focus { box-shadow: none; }
+  .bubble small { display: block; margin-top: 6px; font: 400 10px/1.3 var(--mono); color: var(--placeholder); }
   figcaption { display: flex; justify-content: space-between; align-items: center; }
   figcaption button { padding: 0 6px; font: inherit; box-shadow: none; }
   .pin-dot { position: absolute; z-index: 1; transform: translate(-50%, -50%); width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 700 11px/1 var(--mono); cursor: pointer; }
   .pins { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
   .pins li { display: grid; grid-template-columns: auto auto 1fr auto; gap: 8px; align-items: start; }
   .pins .pin-dot { position: static; transform: none; margin-top: 6px; }
-  .pins .side { font: 700 11px/34px var(--mono); text-transform: uppercase; letter-spacing: .06em; }
-  .pins textarea { padding: 6px 10px; }
+  .pins .side { min-width: 7ch; font: 700 11px/34px var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+  .pins textarea { padding: 6px 10px; field-sizing: content; }
   .applies { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
   .applies button { padding: 3px 10px; font-size: 12px; font-weight: 600; border-radius: 999px; }
   .applies button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  .shot img { display: block; width: 100%; height: auto; }
+  .shot img { display: block; width: 100%; height: auto; -webkit-user-drag: none; user-select: none; }
   .shot svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .hide-highlights .overlay { display: none; }
   .shot.missing { display: grid; place-items: center; min-height: 220px; font-size: 13px; cursor: default; }
@@ -128,7 +139,10 @@
       <h2 id="item-title"></h2>
       <div class="meta" id="item-meta"></div>
     </div>
-    <label class="looks-good"><span>Looks good</span><input type="checkbox" id="approve"></label>
+    <div class="toggles">
+      <label class="looks-good"><span>Pin mode</span><input type="checkbox" id="pin-mode" autocomplete="off"></label>
+      <label class="looks-good"><span>Looks good</span><input type="checkbox" id="approve"></label>
+    </div>
   </div>
   <p class="explain" id="item-explain"></p>
   <p class="look" id="item-look" hidden></p>
@@ -137,7 +151,7 @@
   <ol class="pins" id="pins" aria-label="Pins"></ol>
   <div class="copy" id="item-copy" hidden></div>
   <label class="field" for="comment">Comments to address</label>
-  <textarea id="comment" rows="3" placeholder="What should change? One request per line. Click a screenshot to pin a spot."></textarea>
+  <textarea id="comment" rows="3" placeholder="What should change? One request per line. Turn on Pin mode (P) to pin a spot."></textarea>
   <div class="applies" id="applies" role="group" aria-label="Applies to"><button type="button" data-applies="this screen" aria-pressed="false">This screen</button><button type="button" data-applies="both platforms" aria-pressed="false">Both platforms</button><button type="button" data-applies="everywhere" aria-pressed="false">Everywhere</button></div>
   <section class="earlier" id="earlier" hidden>
     <h3>Earlier comments</h3>
@@ -175,10 +189,17 @@ const SIDEBAR_MIN = 180;
 const SIDEBAR_MAX = 560;
 const ADVANCE_DELAY_MS = 140;
 const COPY_LABEL_MS = 1600;
+const BUBBLE_GAP = 16;
+const DRAG_PX = 5;
 const STATE_KEY = 'ui-review-state:' + data.title + ':' + data.round.id;
 const ACCORDION_KEY = 'ui-review-accordion:' + data.title + ':' + data.round.id;
 let current = 0;
 let lightboxSide = 0;
+let pinMode = false;
+let bubble = null;
+let zoomed = null;
+let dragFrom = null;
+let dragged = false;
 
 const el = id => document.getElementById(id);
 const item = () => data.items[current];
@@ -214,7 +235,7 @@ function nav() {
 function frame(side, label) {
   const rects = side.regions.map(region => '<rect x="' + region.x + '" y="' + region.y + '" width="' + region.width + '" height="' + region.height + '" fill="' + (label === 'Before' ? 'rgba(214,73,73,.14)' : 'rgba(31,122,76,.14)') + '" stroke="' + (label === 'Before' ? 'var(--before)' : 'var(--after)') + '" stroke-width="2" vector-effect="non-scaling-stroke"></rect>').join('');
   const dots = pins.get(item().id).map((pin, index) => pin.side !== label.toLowerCase() ? '' : '<span class="pin-dot" data-pin="' + index + '" style="left: ' + (pin.x / side.width * 100) + '%; top: ' + (pin.y / side.height * 100) + '%">' + (index + 1) + '</span>').join('');
-  return '<div class="shot" data-side="' + SIDES.indexOf(label) + '" style="--natural: ' + side.width + 'px"><img src="' + side.src + '" loading="lazy" width="' + side.width + '" height="' + side.height + '" alt="' + label + ' of ' + esc(item().title) + '"><svg viewBox="0 0 ' + side.width + ' ' + side.height + '" preserveAspectRatio="none" class="overlay">' + rects + '</svg>' + dots + '</div>';
+  return '<div class="shot" data-side="' + SIDES.indexOf(label) + '" style="--natural: ' + side.width + 'px"><div class="canvas"><img src="' + side.src + '" loading="lazy" draggable="false" width="' + side.width + '" height="' + side.height + '" alt="' + label + ' of ' + esc(item().title) + '"><svg viewBox="0 0 ' + side.width + ' ' + side.height + '" preserveAspectRatio="none" class="overlay">' + rects + '</svg>' + dots + '</div></div>';
 }
 
 function shot(side, label) {
@@ -223,9 +244,66 @@ function shot(side, label) {
 
 function renderPins() {
   const entry = item();
+  zoomed = null;
   el('pair').innerHTML = shot(entry.before, 'Before') + shot(entry.after, 'After');
   el('pins').innerHTML = pins.get(entry.id).map((pin, index) => '<li><span class="pin-dot">' + (index + 1) + '</span><span class="side">' + pin.side + '</span><textarea rows="1" data-pin="' + index + '" aria-label="Comment for pin ' + (index + 1) + '" placeholder="What should change here?">' + esc(pin.comment) + '</textarea><button type="button" data-remove="' + index + '" aria-label="Remove pin ' + (index + 1) + '">×</button></li>').join('');
   for (const button of el('applies').querySelectorAll('button')) button.setAttribute('aria-pressed', String(applies.get(entry.id) === button.dataset.applies));
+  if (bubble) showBubble();
+}
+
+function showBubble() {
+  const list = pins.get(item().id), index = bubble.side === 'before' ? 0 : 1, side = [item().before, item().after][index];
+  const shot = el('pair').querySelector('.shot[data-side="' + index + '"]');
+  const number = bubble.index === null ? list.length + 1 : bubble.index + 1;
+  const left = bubble.x / side.width * 100, top = bubble.y / side.height * 100;
+  if (bubble.index === null) shot.querySelector('.canvas').insertAdjacentHTML('beforeend', '<span class="pin-dot draft" style="left: ' + left + '%; top: ' + top + '%">' + number + '</span>');
+  shot.insertAdjacentHTML('beforeend', '<div class="bubble" role="dialog" aria-label="Comment for pin ' + number + '"><textarea rows="2" aria-label="Comment for pin ' + number + '" placeholder="What should change here?"></textarea><small>Enter saves · Shift+Enter new line · Esc cancels</small></div>');
+  const node = shot.querySelector('.bubble'), field = node.querySelector('textarea');
+  field.value = bubble.index === null ? '' : list[bubble.index].comment;
+  const width = shot.clientWidth, height = shot.clientHeight, x = left / 100 * width, y = top / 100 * height;
+  const right = x + BUBBLE_GAP + node.offsetWidth <= width;
+  node.dataset.flip = right ? 'right' : 'left';
+  node.style.left = Math.max(4, Math.min(right ? x + BUBBLE_GAP : x - BUBBLE_GAP - node.offsetWidth, width - node.offsetWidth - 4)) + 'px';
+  node.style.top = Math.max(4, Math.min(y - 14, height - node.offsetHeight - 4)) + 'px';
+  field.focus();
+  field.setSelectionRange(field.value.length, field.value.length);
+  node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function openBubble(next) { bubble = next; unzoom(); renderPins(); }
+function closeBubble() { bubble = null; renderPins(); }
+function saveBubble(text) {
+  const list = pins.get(item().id);
+  if (bubble.index === null) list.push({ side: bubble.side, x: bubble.x, y: bubble.y, comment: text });
+  else list[bubble.index].comment = text;
+  saveState();
+  markRow(item().id);
+  closeBubble();
+}
+
+function pan(event) {
+  const box = zoomed.getBoundingClientRect();
+  const at = (offset, length) => Math.min(Math.max(offset / length, 0), 1) * 100;
+  zoomed.querySelector('.canvas').style.transformOrigin = at(event.clientX - box.left, box.width) + '% ' + at(event.clientY - box.top, box.height) + '%';
+}
+function unzoom() {
+  if (!zoomed) return;
+  zoomed.classList.remove('zoomed');
+  zoomed = null;
+}
+function zoom(shot, event) {
+  if (zoomed === shot) return unzoom();
+  unzoom();
+  zoomed = shot;
+  pan(event);
+  shot.classList.add('zoomed');
+}
+function setPinMode(value) {
+  pinMode = value;
+  el('pin-mode').checked = value;
+  document.body.classList.toggle('pin-mode', value);
+  unzoom();
+  if (!value && bubble) closeBubble();
 }
 
 function render() {
@@ -281,7 +359,7 @@ function markRow(id) {
   if (mark) row.dataset.mark = mark;
   else delete row.dataset.mark;
 }
-function go(index) { current = Math.min(Math.max(index, 0), data.items.length - 1); render(); }
+function go(index) { bubble = null; current = Math.min(Math.max(index, 0), data.items.length - 1); render(); }
 function setApproved(value) {
   value ? approved.add(item().id) : approved.delete(item().id);
   el('approve').checked = value;
@@ -294,6 +372,8 @@ function setApproved(value) {
 el('prev').onclick = () => go(current - 1);
 el('next').onclick = () => go(current + 1);
 el('approve').onchange = event => { event.target.blur(); setApproved(event.target.checked); };
+el('pin-mode').checked = false;
+el('pin-mode').onchange = event => { event.target.blur(); setPinMode(event.target.checked); };
 el('comment').oninput = event => { comments.set(item().id, event.target.value); saveState(); markRow(item().id); };
 el('nav').addEventListener('toggle', event => {
   const name = event.target.dataset?.section;
@@ -318,19 +398,38 @@ function showSide(index) {
 el('pair').onclick = event => {
   const enlarge = event.target.closest('[data-enlarge]');
   if (enlarge) { el('lightbox').hidden = false; showSide(Number(enlarge.dataset.enlarge)); return; }
-  const dot = event.target.closest('.pin-dot');
-  if (dot) { el('pins').querySelector('textarea[data-pin="' + dot.dataset.pin + '"]').focus(); return; }
+  if (event.target.closest('.bubble')) return;
+  const dot = event.target.closest('.pin-dot[data-pin]');
+  if (dot) {
+    const index = Number(dot.dataset.pin), pin = pins.get(item().id)[index];
+    openBubble({ index, side: pin.side, x: pin.x, y: pin.y });
+    return;
+  }
   const target = event.target.closest('.shot[data-side]');
   if (!target) return;
+  if (!pinMode) { if (!dragged) zoom(target, event); return; }
   const index = Number(target.dataset.side), side = [item().before, item().after][index];
   const box = target.querySelector('img').getBoundingClientRect();
   const at = (offset, length, size) => Math.round(Math.min(Math.max(offset / length, 0), 1) * size);
-  pins.get(item().id).push({ side: SIDES[index].toLowerCase(), x: at(event.clientX - box.left, box.width, side.width), y: at(event.clientY - box.top, box.height, side.height), comment: '' });
-  saveState();
-  markRow(item().id);
-  renderPins();
-  [...el('pins').querySelectorAll('textarea')].pop().focus();
+  openBubble({ index: null, side: SIDES[index].toLowerCase(), x: at(event.clientX - box.left, box.width, side.width), y: at(event.clientY - box.top, box.height, side.height) });
 };
+el('pair').addEventListener('keydown', event => {
+  if (!event.target.closest('.bubble')) return;
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); event.stopPropagation(); saveBubble(event.target.value); }
+  else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeBubble(); }
+});
+el('pair').addEventListener('pointerdown', event => { dragFrom = [event.clientX, event.clientY]; dragged = false; });
+el('pair').addEventListener('pointermove', event => {
+  if (dragFrom && Math.hypot(event.clientX - dragFrom[0], event.clientY - dragFrom[1]) > DRAG_PX) dragged = true;
+  if (zoomed && zoomed.contains(event.target)) pan(event);
+});
+window.addEventListener('pointerup', () => { dragFrom = null; });
+document.addEventListener('click', event => {
+  if (!bubble || event.target.closest('.bubble')) return;
+  const inPair = el('pair').contains(event.target);
+  closeBubble();
+  if (inPair) event.stopPropagation();
+}, true);
 el('pins').oninput = event => {
   const index = event.target.dataset.pin;
   if (index === undefined) return;
@@ -369,6 +468,8 @@ window.addEventListener('keydown', event => {
   if (event.key === 'ArrowRight') go(current + 1);
   else if (event.key === 'ArrowLeft') go(current - 1);
   else if (event.key === 'a' || event.key === 'A') { event.preventDefault(); setApproved(!approved.has(item().id)); }
+  else if (event.key === 'p' || event.key === 'P') { event.preventDefault(); setPinMode(!pinMode); }
+  else if (event.key === 'Escape') unzoom();
 });
 window.addEventListener('hashchange', () => {
   const index = data.items.findIndex(entry => entry.id === decodeURIComponent(location.hash.slice(1)));

@@ -1072,12 +1072,49 @@ const pinHarness = String.raw`<script>
     img.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: box.left + box.width * fx, clientY: box.top + box.height * fy }));
   };
   const type = (node, text) => { node.value = text; node.dispatchEvent(new Event('input', { bubbles: true })); };
+  const press = (name, options = {}, target = window) => target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...options }));
+  const field = () => el('pair').querySelector('.bubble textarea');
+  const shots = () => [...el('pair').querySelectorAll('.shot')];
+  const counts = () => [pins.get(item().id).length, el('pins').querySelectorAll('li').length];
+  result.startMode = { pinMode, checked: el('pin-mode').checked, cursor: getComputedStyle(shots()[0]).cursor };
   if (phase === 'pin') {
+    document.head.insertAdjacentHTML('beforeend', '<style>.canvas { transition: none !important; }</style>');
     clickAt(1, 0.25, 0.25);
-    result.focused = document.activeElement === el('pins').querySelector('textarea[data-pin="0"]');
-    type(document.activeElement, 'Make this bolder');
+    result.magnify = { zoomed: shots().map(shot => shot.classList.contains('zoomed')), transform: getComputedStyle(shots()[1].querySelector('.canvas')).transform, cursor: getComputedStyle(shots()[1]).cursor, pins: counts(), bubble: !!field() };
+    clickAt(1, 0.25, 0.25);
+    result.clickOut = shots().some(shot => shot.classList.contains('zoomed'));
+    clickAt(0, 0.5, 0.5); press('Escape');
+    result.escapeOut = shots().some(shot => shot.classList.contains('zoomed'));
+    const toggle = el('pin-mode').closest('label');
+    result.toggle = { next: toggle.nextElementSibling === el('approve').closest('label'), className: toggle.className, text: toggle.textContent };
+    press('p');
+    result.pinOn = { pinMode, checked: el('pin-mode').checked, cursor: getComputedStyle(shots()[0]).cursor };
+    clickAt(1, 0.25, 0.25);
+    const bubble = el('pair').querySelector('.bubble');
+    result.focused = document.activeElement === field();
+    result.bubble = { side: bubble.closest('.shot').dataset.side, flip: bubble.dataset.flip, inside: bubble.offsetLeft >= 0 && bubble.offsetLeft + bubble.offsetWidth <= bubble.closest('.shot').clientWidth, pins: counts(), zoomed: shots().some(shot => shot.classList.contains('zoomed')) };
+    type(field(), 'Make this');
+    press('Enter', { shiftKey: true }, field());
+    result.shiftEnter = { open: !!field(), pins: counts() };
+    type(field(), 'Make this bolder');
+    press('Enter', {}, field());
+    result.saved = { open: !!field(), pins: counts() };
     clickAt(0, 0.5, 0.5);
+    press('Escape', {}, field());
+    result.escaped = { open: !!field(), pins: counts(), pinMode };
+    clickAt(0, 0.5, 0.5);
+    document.querySelector('h2').click();
+    result.outside = { open: !!field(), pins: counts() };
+    clickAt(0, 0.5, 0.5);
+    press('Enter', {}, field());
     clickAt(1, 0.9, 0.9);
+    result.flipped = el('pair').querySelector('.bubble').dataset.flip;
+    press('Enter', {}, field());
+    el('pair').querySelector('.pin-dot[data-pin="0"]').click();
+    result.reopened = { value: field().value, label: el('pair').querySelector('.bubble').getAttribute('aria-label'), pins: counts() };
+    type(field(), 'Make this much bolder'); press('Escape', {}, field());
+    result.editCancelled = pins.get(item().id)[0].comment;
+    go(1); result.acrossItems = { pinMode, checked: el('pin-mode').checked }; go(0);
     result.lightbox = el('lightbox').hidden;
     el('pins').querySelector('[data-remove="2"]').click();
     el('applies').querySelector('[data-applies="both platforms"]').click();
@@ -1091,6 +1128,7 @@ const pinHarness = String.raw`<script>
   }
   result.dots = [...el('pair').querySelectorAll('.shot')].map(shot => [...shot.querySelectorAll('.pin-dot')].map(dot => dot.textContent + '@' + dot.style.left + ',' + dot.style.top));
   result.pinList = [...el('pins').querySelectorAll('li')].map(li => li.querySelector('.side').textContent + ':' + li.querySelector('textarea').value);
+  result.sideLabels = [...el('pins').querySelectorAll('.side')].map(node => node.innerText);
   result.pressed = [...el('applies').querySelectorAll('[aria-pressed="true"]')].map(button => button.dataset.applies);
   result.mark = document.querySelector('#nav a.row').dataset.mark || '';
   result.copyLabel = el('export').textContent;
@@ -1101,13 +1139,29 @@ const pinHarness = String.raw`<script>
 })();
 </script>`;
 
-test('pins: clicking a screenshot drops a numbered pin with its own comment, and the applies-to chip exports and survives a reload', { skip: !chrome && 'no Chrome found; set CHROME_PATH' }, () => withReview(designReview, async (run, directory) => {
+test('magnifier by default; in pin mode a click opens a bubble whose Enter saves a numbered pin, and pins and the applies-to chip export and survive a reload', { skip: !chrome && 'no Chrome found; set CHROME_PATH' }, () => withReview(designReview, async (run, directory) => {
   const page = join(directory, 'round.html');
   await writeFile(page, (await buildRound(directory, 'round-1', { output: page })).replace('</body>', pinHarness + '</body>'));
   const profile = await mkdtemp(join(tmpdir(), 'ui-review-chrome-'));
   try {
     const pinned = await openRound(page, profile, '?phase=pin');
+    assert.deepEqual(pinned.startMode, { pinMode: false, checked: false, cursor: 'zoom-in' });
+    assert.deepEqual(pinned.magnify, { zoomed: [false, true], transform: 'matrix(2.5, 0, 0, 2.5, 0, 0)', cursor: 'zoom-out', pins: [0, 0], bubble: false });
+    assert.equal(pinned.clickOut, false);
+    assert.equal(pinned.escapeOut, false);
+    assert.deepEqual(pinned.toggle, { next: true, className: 'looks-good', text: 'Pin mode' });
+    assert.deepEqual(pinned.pinOn, { pinMode: true, checked: true, cursor: 'crosshair' });
     assert.equal(pinned.focused, true);
+    assert.deepEqual(pinned.bubble, { side: '1', flip: 'right', inside: true, pins: [0, 0], zoomed: false });
+    assert.deepEqual(pinned.shiftEnter, { open: true, pins: [0, 0] });
+    assert.deepEqual(pinned.saved, { open: false, pins: [1, 1] });
+    assert.deepEqual(pinned.escaped, { open: false, pins: [1, 1], pinMode: true });
+    assert.deepEqual(pinned.outside, { open: false, pins: [1, 1] });
+    assert.equal(pinned.flipped, 'left');
+    assert.deepEqual(pinned.reopened, { value: 'Make this bolder', label: 'Comment for pin 1', pins: [3, 3] });
+    assert.equal(pinned.editCancelled, 'Make this bolder');
+    assert.deepEqual(pinned.acrossItems, { pinMode: true, checked: true });
+    assert.deepEqual(pinned.sideLabels, ['AFTER', 'BEFORE']);
     assert.equal(pinned.lightbox, true);
     assert.deepEqual(pinned.dots, [['2@50%,50%'], ['1@25%,25%']]);
     assert.deepEqual(pinned.pinList, ['after:Make this bolder', 'before:']);
@@ -1118,6 +1172,7 @@ test('pins: clicking a screenshot drops a numbered pin with its own comment, and
     assert.deepEqual(list.fixes.map(fix => [fix.id, fix.applies, fix.pins.map(pin => [pin.number, pin.region, pin.requests])]), [['round-1/reminder', 'both platforms', [[1, 'Reminder', ['Make this bolder']], [2, 'Reminder', []]]]]);
     const reloaded = await openRound(page, profile);
     assert.deepEqual([reloaded.dots, reloaded.pinList, reloaded.pressed, reloaded.mark], [pinned.dots, pinned.pinList, pinned.pressed, 'comment']);
+    assert.deepEqual(reloaded.startMode, { pinMode: false, checked: false, cursor: 'zoom-in' });
   } finally {
     await rm(profile, { recursive: true, force: true });
   }
