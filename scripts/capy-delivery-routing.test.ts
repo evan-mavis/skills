@@ -22,7 +22,9 @@ test('approval sources and cross-Captain reports do not widen authorization', ()
   expect(delivery).toContain("user's exact words, thread or comment reference, timestamp, approved artifact revision, and limits");
   expect(delivery).toContain('neither transfers its crew nor makes its reports automatically reach the next stage');
   expect(delivery).toContain('Require an explicit `message_agent` handoff');
-  expect(delivery).toContain('Do not create a Capy shadow issue');
+  expect(delivery).toContain('The delivery issue is a Capy issue');
+  expect(delivery).toContain('When a Linear spec exists, link it from the delivery issue');
+  expect(delivery).toContain('A Linear spec is never an alternative delivery record');
 });
 
 test('failures recheck affected gates with bounded root-cause escalation', () => {
@@ -116,7 +118,7 @@ test('parallel features stay separate and share exclusive resources one at a tim
   expect(delivery).toContain('each with its own delivery issue, branch, and crew threads');
   expect(delivery).toContain('Never mix feedback, findings, approvals, or evidence between features');
   expect(delivery).toContain('run them on it one at a time');
-  expect(delivery).toContain('resolves merge conflicts with main on the feature branch and re-tests');
+  expect(delivery).toContain("resolves merge conflicts with the PR's base on the feature branch and re-tests");
 });
 
 test('the acceptance specialist merges only on the user okay for that PR', () => {
@@ -125,4 +127,14 @@ test('the acceptance specialist merges only on the user okay for that PR', () =>
     expect(text).toContain('It never merges a PR on its own');
     expect(text).not.toContain('Only the user merges');
   }
+});
+
+test('after the PR handoff only the designer and acceptance specialist write fixes', () => {
+  const stages = delivery.slice(delivery.indexOf('#### Run the stages in order'), delivery.indexOf('#### Run features in parallel'));
+  expect(stages).not.toMatch(/(?:findings?|fix(?:es)?)[^.]*\bto the builder\b/);
+  expect(delivery).toContain('the acceptance specialist owns every fix that is not UI-only');
+  expect(delivery).toContain('hands its completed findings to the acceptance specialist, which owns their fixes and CI');
+  expect(delivery).toContain('Record every other finding on the issue and hand it forward with the build');
+  expect(mode).toContain("including the engineering reviewer's completed findings");
+  expect(delivery).not.toMatch(/\bwith main\b|\bto main\b/);
 });
