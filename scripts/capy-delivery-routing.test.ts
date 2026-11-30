@@ -61,8 +61,8 @@ test('PR review precedes independent engineering review and final QA video', () 
   }
 });
 
-test('only the coordinator watches CI and scoped specialists bypass Babysit', () => {
-  expect(delivery).toContain('Only the coordinator monitors CI');
+test('only the acceptance specialist watches CI and scoped specialists bypass Babysit', () => {
+  expect(delivery).toContain('Only the acceptance specialist monitors CI');
   expect(delivery).toContain('`capy.subscribe`');
   expect(delivery).toContain('source: { type: "pull"');
   expect(delivery).toContain('Confirm fully green CI on the final head');

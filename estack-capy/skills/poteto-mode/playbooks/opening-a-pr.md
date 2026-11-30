@@ -1,6 +1,6 @@
 ### Opening a PR
 
-For coordinated delivery, the builder self-verifies and opens the PR before design review, independent engineering review, and final QA evidence. This order overrides the final-packaging timing below. Specialists never poll, wait on, or babysit CI, including under Autopilot exceptions. Report the PR and exact head to the coordinator, who alone monitors CI.
+For coordinated delivery, the builder self-verifies and opens the PR before design review, independent engineering review, and final QA evidence. This order overrides the final-packaging timing below. Specialists never poll, wait on, or babysit CI, including under Autopilot exceptions. Report the PR and exact head to the coordinator. The acceptance specialist owns CI.
 
 Invoked at the end of every other playbook. For a coupled large feature, this is final packaging after the [readiness contract](../SKILL.md#large-feature-delivery), including QA and the user's refinements. Before readiness, continue on the integration branch without feature PRs. Honor explicit early-delivery requests and independent-queue workflows.
 

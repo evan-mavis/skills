@@ -2,7 +2,7 @@
 
 **You own the design. Plan, review, verify.** Delegate implementation. Stay in the lead.
 
-For a bounded coordinated build, follow the scoped-stage contract instead of restarting these stages. Self-verify with Estack and the repository's local checks, then open the PR before the coordinator dispatches design review, independent engineering review, and final QA evidence. Do not wait on CI or start Babysit; the coordinator alone monitors CI.
+For a bounded coordinated build, follow the scoped-stage contract instead of restarting these stages. Self-verify with Estack and the repository's local checks, then open the PR before the coordinator dispatches design review, independent engineering review, and final QA evidence. Do not wait on CI or start Babysit; the acceptance specialist owns CI.
 
 1. `how` over the affected subsystem.
 2. `architect` for parallel design exploration.
