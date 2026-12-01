@@ -129,12 +129,33 @@ test('the acceptance specialist merges only on the user okay for that PR', () =>
   }
 });
 
-test('after the PR handoff only the designer and acceptance specialist write fixes', () => {
+test('after the PR handoff the engineering reviewer fixes its own findings and the acceptance specialist owns the rest', () => {
   const stages = delivery.slice(delivery.indexOf('#### Run the stages in order'), delivery.indexOf('#### Run features in parallel'));
   expect(stages).not.toMatch(/(?:findings?|fix(?:es)?)[^.]*\bto the builder\b/);
-  expect(delivery).toContain('the acceptance specialist owns every fix that is not UI-only');
-  expect(delivery).toContain('hands its completed findings to the acceptance specialist, which owns their fixes and CI');
+  expect(delivery).toContain('the engineering reviewer owns fixes for its own accepted findings, and the acceptance specialist owns every other fix that is not UI-only');
+  expect(delivery).toContain('runs one crew thread or subagent that reviews and a separate one that fixes');
+  expect(delivery).toContain("The fix side fixes the accepted findings and pushes directly to the PR's feature branch");
+  expect(delivery).toContain('The review side re-reads the fix diff before the handoff');
+  expect(delivery).toContain('hands off to the acceptance specialist with the head SHA');
   expect(delivery).toContain('Record every other finding on the issue and hand it forward with the build');
-  expect(mode).toContain("including the engineering reviewer's completed findings");
+  for (const text of [delivery, mode]) {
+    expect(text).toContain('It never pushes to the base, never force-pushes, and never merges');
+    expect(text).not.toContain('reviewer stays read-only');
+  }
+  expect(mode).toContain('the engineering reviewer fixes its own accepted findings, and the acceptance specialist owns every other fix');
+  const readme = read('../README.md');
+  expect(readme).toContain('fix crew fixes accepted findings');
+  expect(readme).not.toContain('Staff Eng stays read-only');
+  expect(readme).not.toContain("including Staff Eng's findings");
   expect(delivery).not.toMatch(/\bwith main\b|\bto main\b/);
+});
+
+test('after design approval the reviewer and acceptance specialist keep the approved UI and route visible changes to the designer', () => {
+  for (const text of [delivery, mode]) {
+    expect(text).toContain('may change anything behind the UI, such as logic, data, performance, and refactors, but never what the user sees or the user flow');
+    expect(text).toContain('layout, spacing, copy, colours, motion, loading, empty or error states, or the order of steps');
+    expect(text).toContain('Send it back to the designer, which makes the change and runs a `ui-review` covering only the affected screens');
+    expect(text).not.toMatch(/screenshot (?:diff|comparison) (?:step|check|gate)|compare screenshots against the approved round/i);
+  }
+  expect(delivery).toContain('the designer for UI-only fixes during visual review and any visible change after design approval');
 });

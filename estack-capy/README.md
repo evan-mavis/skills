@@ -30,13 +30,16 @@ flowchart TD
     Design --> Lead["Lead Eng: build, Estack self-verify, open PR"]
     Lead --> Visual["Product Designer: design-critic and image-only ui-review on PR"]
     Visual --> Build{"Human gate 3: approve the build"}
-    Build --> Staff["Staff Eng: interrogate and blast-radius, read-only"]
-    Staff --> QA["QA Lead: prove-it-ships, fix bugs, own PR CI, capture video evidence last"]
+    Build --> Staff["Staff Eng: review crew runs interrogate and blast-radius, fix crew fixes accepted findings"]
+    Staff -->|Head SHA| QA["QA Lead: prove-it-ships, fix bugs, own PR CI, capture video evidence last"]
     QA --> Merge{"Human gate 4: okay the named PR"}
     Merge --> Land["QA Lead: merge the okayed PR into its base"]
     Visual -->|UI-only fixes: commit, push, re-render| Visual
     Visual -->|Non-UI findings, recorded on the issue| QA
-    QA -->|Bugs, review findings, CI failures, base conflicts: fix branch, merge, re-test| QA
+    Staff -->|Accepted findings: fix crew pushes to the feature branch, review crew re-reads the fix diff| Staff
+    QA -->|Bugs, CI failures, base conflicts: fix branch, merge, re-test| QA
+    Staff -.->|Fixes that need a visible change| Visual
+    QA -.->|Fixes that need a visible change| Visual
     Prototype -.->|Product and scope questions| PM
     QA -.->|Fixes that change the feature| PM
     Issue[("Delivery issue: stage, head, evidence, approvals")]
@@ -45,7 +48,9 @@ flowchart TD
     class Plan,Design,Build,Merge human
 ```
 
-Every handoff names the feature's delivery issue, moves it to the new stage, and comments what was handed off. The issue is the status record. During UI review, Product Designer commits UI-only fixes to the PR branch itself, runs the relevant local checks, re-renders the round, and iterates rounds directly with you. It records other findings on the delivery issue for QA Lead. Staff Eng's review covers those commits. Staff Eng stays read-only and hands its findings to QA Lead. QA Lead fixes those and its own bugs on a branch off the feature branch, one commit per fix, merges it into the feature branch once green, and asks PM before any fix that changes what the feature does. PM answers product and scope questions from the spec and asks you only when the spec does not cover them. Unchanged, still-valid approvals do not need another full pass. Later UI fixes rerun affected QA journeys and video evidence.
+Every handoff names the feature's delivery issue, moves it to the new stage, and comments what was handed off. The issue is the status record. During UI review, Product Designer commits UI-only fixes to the PR branch itself, runs the relevant local checks, re-renders the round, and iterates rounds directly with you. It records other findings on the delivery issue for QA Lead. Staff Eng's review covers those commits. A Staff Eng review crew thread records findings on the delivery issue without editing code, and a separate fix crew thread fixes the accepted findings and pushes directly to the PR's feature branch. It never pushes to the base, never force-pushes, and never merges. The review crew re-reads the fix diff, then Staff Eng hands off to QA Lead with the head SHA. QA Lead fixes its own bugs on a branch off the feature branch, one commit per fix, merges it into the feature branch once green, and asks PM before any fix that changes what the feature does. PM answers product and scope questions from the spec and asks you only when the spec does not cover them. Unchanged, still-valid approvals do not need another full pass. Later UI fixes rerun affected QA journeys and video evidence.
+
+After you approve the design in UI review, Staff Eng, QA Lead, and their crew threads may change anything behind the UI, such as logic, data, performance, and refactors, but never what you see or the user flow: no changes to layout, spacing, copy, colours, motion, loading, empty or error states, or the order of steps. A fix that genuinely needs a visible change goes back to Product Designer, which makes it and runs a UI review of only the affected screens for your approval before the chain continues.
 
 Several features can run at once, each with its own delivery issue, branch, and crew threads. Feedback never crosses features. Features that need Devin sessions or your Mac take turns. QA Lead resolves merge conflicts with the PR's base and re-tests.
 
@@ -56,7 +61,7 @@ Several features can run at once, each with its own delivery issue, branch, and 
 | PM | Context, product decisions, the lean authoritative spec, the kickoff gate, and mid-run product and scope answers | [grill-me](skills/grill-me/SKILL.md), [to-linear-spec](skills/to-linear-spec/SKILL.md) | Approved scope, your exact go, and answers recorded on the delivery issue |
 | Product Designer | Design candidates, independent visual review on the PR, and UI-only fixes during that review | [prototype](skills/prototype/SKILL.md), [design-critic](skills/design-critic/SKILL.md), [ui-review](skills/ui-review/SKILL.md) | Design revision, sourced approval, image evidence, and concrete findings |
 | Lead Eng | Implementation, local self-verification, PR creation, and engineering fixes until the PR handoff | [Estack](skills/estack/SKILL.md), [Feature](skills/poteto-mode/playbooks/feature.md), [Opening a PR](skills/poteto-mode/playbooks/opening-a-pr.md) | PR, exact head, executed local checks, and fix results |
-| Staff Eng | Independent read-only technical review | [interrogate](skills/interrogate/SKILL.md), [blast-radius](skills/blast-radius/SKILL.md), relevant Estack review obligations | File-grounded findings, inspected head, proof, and verdict |
+| Staff Eng | Independent technical review in a review crew thread, and fixes for its accepted findings in a separate fix crew thread that pushes to the feature branch | [interrogate](skills/interrogate/SKILL.md), [blast-radius](skills/blast-radius/SKILL.md), relevant Estack review obligations | File-grounded findings, fix commits re-read by the review crew, head SHA, proof, and verdict |
 | QA Lead | Final acceptance journeys, bug fixes after the build hands off, base conflicts, PR CI through the ship call, PR video evidence, and the merge you okay | [prove-it-ships](skills/prove-it-ships/SKILL.md), the repository's own verify skill, [Estack](skills/estack/SKILL.md), [capture](skills/capture/SKILL.md) | Passed, failed, or blocked criteria, exact head, environment, final video, and the named per-PR merge package |
 | Chief of Staff | Read-only status across delivery issues; never routes work | None | Current stage, head, blockers, and next stage per feature |
 
@@ -73,7 +78,7 @@ All Captains use Estack for substantive work. Only QA Lead monitors CI. It subsc
 
 The initial failed run is not a fix attempt. After two failed fix attempts for the same failure, an independent diagnosis tests the assumed root cause. At most one in-scope recovery attempt follows. Another failure escalates to you. Renaming a finding or starting a thread does not reset the count.
 
-Material scope or design changes, unresolved access, and safety actions escalate early. Lead Eng owns engineering writes until it hands off the PR. After that, Product Designer commits only UI-only fixes during UI review, and QA Lead owns every other fix, including Staff Eng's findings. Other independent reviewers remain code-read-only. QA Lead merges a PR into its base only after you okay that PR.
+Material scope or design changes, unresolved access, and safety actions escalate early. Lead Eng owns engineering writes until it hands off the PR. After that, Product Designer commits only UI-only fixes during UI review, Staff Eng's fix crew fixes Staff Eng's accepted findings, and QA Lead owns every other fix. Other independent reviewers remain code-read-only. QA Lead merges a PR into its base only after you okay that PR.
 
 ## Reports and evidence
 
