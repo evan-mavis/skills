@@ -1078,13 +1078,15 @@ const pinHarness = String.raw`<script>
   const counts = () => [pins.get(item().id).length, el('pins').querySelectorAll('li').length];
   result.startMode = { pinMode, checked: el('pin-mode').checked, cursor: getComputedStyle(shots()[0]).cursor };
   if (phase === 'pin') {
-    document.head.insertAdjacentHTML('beforeend', '<style>.canvas { transition: none !important; }</style>');
     clickAt(1, 0.25, 0.25);
-    result.magnify = { zoomed: shots().map(shot => shot.classList.contains('zoomed')), transform: getComputedStyle(shots()[1].querySelector('.canvas')).transform, cursor: getComputedStyle(shots()[1]).cursor, pins: counts(), bubble: !!field() };
-    clickAt(1, 0.25, 0.25);
-    result.clickOut = shots().some(shot => shot.classList.contains('zoomed'));
-    clickAt(0, 0.5, 0.5); press('Escape');
-    result.escapeOut = shots().some(shot => shot.classList.contains('zoomed'));
+    const opened = el('lightbox').querySelector('.shot');
+    result.click = { open: !el('lightbox').hidden, side: opened.dataset.side, width: getComputedStyle(opened).width, transform: getComputedStyle(shots()[1].querySelector('.canvas')).transform, pins: counts(), bubble: !!field() };
+    press('Escape');
+    result.escape = el('lightbox').hidden;
+    clickAt(0, 0.5, 0.5);
+    result.before = el('lightbox').querySelector('.shot').dataset.side;
+    el('lightbox').click();
+    result.clickClose = el('lightbox').hidden;
     const toggle = el('pin-mode').closest('label');
     result.toggle = { next: toggle.nextElementSibling === el('approve').closest('label'), className: toggle.className, text: toggle.textContent };
     press('p');
@@ -1092,7 +1094,7 @@ const pinHarness = String.raw`<script>
     clickAt(1, 0.25, 0.25);
     const bubble = el('pair').querySelector('.bubble');
     result.focused = document.activeElement === field();
-    result.bubble = { children: [...bubble.children].map(node => node.tagName), side: bubble.closest('.shot').dataset.side, flip: bubble.dataset.flip, inside: bubble.offsetLeft >= 0 && bubble.offsetLeft + bubble.offsetWidth <= bubble.closest('.shot').clientWidth, pins: counts(), zoomed: shots().some(shot => shot.classList.contains('zoomed')) };
+    result.bubble = { children: [...bubble.children].map(node => node.tagName), side: bubble.closest('.shot').dataset.side, flip: bubble.dataset.flip, inside: bubble.offsetLeft >= 0 && bubble.offsetLeft + bubble.offsetWidth <= bubble.closest('.shot').clientWidth, pins: counts(), lightbox: !el('lightbox').hidden };
     type(field(), 'Make this');
     press('Enter', { shiftKey: true }, field());
     result.shiftEnter = { open: !!field(), pins: counts() };
@@ -1139,20 +1141,21 @@ const pinHarness = String.raw`<script>
 })();
 </script>`;
 
-test('magnifier by default; in pin mode a click opens a bubble whose Enter saves a numbered pin, and pins and the applies-to chip export and survive a reload', { skip: !chrome && 'no Chrome found; set CHROME_PATH' }, () => withReview(designReview, async (run, directory) => {
+test('a click opens the full-size lightbox; in pin mode a click opens a bubble whose Enter saves a numbered pin, and pins and the applies-to chip export and survive a reload', { skip: !chrome && 'no Chrome found; set CHROME_PATH' }, () => withReview(designReview, async (run, directory) => {
   const page = join(directory, 'round.html');
   await writeFile(page, (await buildRound(directory, 'round-1', { output: page })).replace('</body>', pinHarness + '</body>'));
   const profile = await mkdtemp(join(tmpdir(), 'ui-review-chrome-'));
   try {
     const pinned = await openRound(page, profile, '?phase=pin');
     assert.deepEqual(pinned.startMode, { pinMode: false, checked: false, cursor: 'zoom-in' });
-    assert.deepEqual(pinned.magnify, { zoomed: [false, true], transform: 'matrix(2.5, 0, 0, 2.5, 0, 0)', cursor: 'zoom-out', pins: [0, 0], bubble: false });
-    assert.equal(pinned.clickOut, false);
-    assert.equal(pinned.escapeOut, false);
+    assert.deepEqual(pinned.click, { open: true, side: '1', width: '32px', transform: 'none', pins: [0, 0], bubble: false });
+    assert.equal(pinned.escape, true);
+    assert.equal(pinned.before, '0');
+    assert.equal(pinned.clickClose, true);
     assert.deepEqual(pinned.toggle, { next: true, className: 'looks-good', text: 'Pin mode' });
     assert.deepEqual(pinned.pinOn, { pinMode: true, checked: true, cursor: 'crosshair' });
     assert.equal(pinned.focused, true);
-    assert.deepEqual(pinned.bubble, { children: ['TEXTAREA'], side: '1', flip: 'right', inside: true, pins: [0, 0], zoomed: false });
+    assert.deepEqual(pinned.bubble, { children: ['TEXTAREA'], side: '1', flip: 'right', inside: true, pins: [0, 0], lightbox: false });
     assert.deepEqual(pinned.shiftEnter, { open: true, pins: [0, 0] });
     assert.deepEqual(pinned.saved, { open: false, pins: [1, 1] });
     assert.deepEqual(pinned.escaped, { open: false, pins: [1, 1], pinMode: true });
@@ -1176,4 +1179,69 @@ test('magnifier by default; in pin mode a click opens a bubble whose Enter saves
   } finally {
     await rm(profile, { recursive: true, force: true });
   }
+}));
+
+const earlierHarness = String.raw`<script>
+(async () => {
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  await wait(200);
+  const details = document.querySelector('#nav details[data-section="earlier"]');
+  const rows = details ? [...details.querySelectorAll('.row')] : [];
+  const result = { sections: [...document.querySelectorAll('#nav details')].map(node => [node.dataset.section, node.open]), main: !!document.querySelector('main .earlier, #earlier') };
+  if (details) {
+    result.summary = details.querySelector('summary').textContent;
+    result.rows = rows.map(row => ({ state: row.dataset.state, mark: getComputedStyle(row.querySelector('.mark'), '::after').content, text: row.textContent, lines: row.querySelectorAll('span').length, clip: getComputedStyle(row.querySelector('span')).whiteSpace, href: row.getAttribute('href') }));
+    rows[1].dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    result.tip = el('tip').textContent;
+    result.start = item().id;
+    rows[0].click();
+    await wait(100);
+    result.jumped = item().id;
+    if (new URLSearchParams(location.search).get('phase') === 'toggle') details.open = !details.open;
+    await wait(100);
+    result.stored = localStorage.getItem('ui-review-accordion:Example review:round-2');
+  }
+  const output = document.createElement('output');
+  output.id = 'results';
+  output.textContent = JSON.stringify(result);
+  document.body.append(output);
+})();
+</script>`;
+
+const earlierReview = dispositions => (c, d) => {
+  c.feedback = [{ source: 'thread', text: 'Move it under the total so it reads with the price', comparisonId: 'reminder', disposition: dispositions[0] }, { source: 'thread', text: 'Make the tap target bigger', comparisonId: 'reminder', disposition: dispositions[1] }];
+  d.rounds.push({ id: 'round-2', label: 'Round 2', summary: 'Fixed reminder', comparisons: [comparison('banner', { title: 'Promo banner' }), comparison('reminder-2', { revises: 'reminder' })] });
+};
+
+async function withEarlierPage(directory, round, check) {
+  const page = join(directory, round + '.html');
+  await writeFile(page, (await buildRound(directory, round, { output: page })).replace('</body>', earlierHarness + '</body>'));
+  const profile = await mkdtemp(join(tmpdir(), 'ui-review-chrome-'));
+  try { await check(query => openRound(page, profile, query)); } finally { await rm(profile, { recursive: true, force: true }); }
+}
+
+test('earlier comments sit in a sidebar section that opens while any is open, links to the answer, and saves its state', { skip: !chrome && 'no Chrome found; set CHROME_PATH' }, () => withReview(earlierReview(['fixed', 'unresolved']), async (run, directory) => withEarlierPage(directory, 'round-2', async open => {
+  const shown = await open('?phase=toggle');
+  assert.deepEqual(shown.sections, [['group:checkout', true], ['earlier', true], ['gaps', false]]);
+  assert.equal(shown.main, false);
+  assert.equal(shown.summary, 'Earlier comments · 2 · 1 open');
+  assert.deepEqual(shown.rows, [
+    { state: 'fixed', mark: '"✓"', text: 'Move it under the total so it reads with the price', lines: 1, clip: 'nowrap', href: '#round-2%2Freminder-2' },
+    { state: 'open', mark: '"!"', text: 'Make the tap target bigger', lines: 1, clip: 'nowrap', href: '#round-2%2Freminder-2' },
+  ]);
+  assert.equal(shown.tip, 'Make the tap target biggerRound 1 · Request reminder');
+  assert.deepEqual([shown.start, shown.jumped], ['round-2/banner', 'round-2/reminder-2']);
+  assert.equal(JSON.parse(shown.stored).earlier, false);
+  assert.deepEqual((await open()).sections, [['group:checkout', true], ['earlier', false], ['gaps', false]]);
+})));
+
+test('earlier comments start collapsed when every one is fixed and do not render without any', { skip: !chrome && 'no Chrome found; set CHROME_PATH' }, () => withReview(earlierReview(['fixed', 'fixed']), async (run, directory) => {
+  await withEarlierPage(directory, 'round-2', async open => {
+    const shown = await open();
+    assert.deepEqual(shown.sections, [['group:checkout', true], ['earlier', false], ['gaps', false]]);
+    assert.equal(shown.summary, 'Earlier comments · 2');
+  });
+  await withEarlierPage(directory, 'round-1', async open => {
+    assert.deepEqual(await open(), { sections: [['group:checkout', true], ['gaps', false]], main: false });
+  });
 }));

@@ -27,7 +27,7 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; color: var(--ink); background: var(--page); font: 14px/1.5 var(--sans); display: grid; grid-template-columns: var(--sidebar) 1fr; min-height: 100vh; }
-  .label, aside p.round, nav summary, .meta, figcaption, label.field, .looks-good, .bar label, .earlier h3, .earlier .state, #tip small { font-family: var(--mono); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .label, aside p.round, nav summary, .meta, figcaption, label.field, .looks-good, .bar label, #tip small { font-family: var(--mono); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
   aside { position: sticky; top: 0; align-self: start; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--side); border-right: 2px solid var(--ink); padding: 20px 0; }
   aside h1 { font-size: 13px; font-weight: 800; margin: 0 20px 4px; }
   aside p.round { margin: 0 20px 16px; font-size: 10px; font-weight: 400; }
@@ -49,6 +49,11 @@
   .row[data-mark="comment"] .mark::after { content: "!"; }
   .row[aria-current][data-mark="comment"] .mark { border-color: var(--page); }
   .row[data-mark]:not([aria-current]) span { opacity: .5; }
+  .row.note .mark { color: var(--page); }
+  .row.note[data-state="fixed"] .mark { background: var(--fixed); border-color: var(--fixed); }
+  .row.note[data-state="fixed"] .mark::after { content: "✓"; }
+  .row.note[data-state="open"] .mark { background: var(--open); border-color: var(--open); }
+  .row.note[data-state="open"] .mark::after { content: "!"; }
   .resize { position: fixed; top: 0; bottom: 0; left: calc(var(--sidebar) - 4px); width: 8px; cursor: col-resize; z-index: 5; touch-action: none; }
   .resize:hover, .resize.dragging { background: color-mix(in srgb, var(--accent) 40%, transparent); }
   body.resizing { user-select: none; cursor: col-resize; }
@@ -69,10 +74,7 @@
   figure { margin: 0; }
   figcaption { margin-bottom: 6px; }
   .shot { position: relative; border: 2px solid var(--ink); background: var(--page); cursor: zoom-in; }
-  .canvas { position: relative; transition: transform .15s ease-out; }
-  .shot.zoomed { overflow: hidden; cursor: zoom-out; touch-action: none; }
-  .shot.zoomed .canvas { transform: scale(2.5); }
-  .shot.zoomed .pin-dot { transform: translate(-50%, -50%) scale(.4); }
+  .canvas { position: relative; }
   body.pin-mode .shot { cursor: crosshair; }
   .pin-dot.draft { cursor: default; }
   .bubble { position: absolute; z-index: 2; width: 240px; max-width: calc(100% - 8px); padding: 4px; background: var(--page); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--accent); cursor: default; }
@@ -101,13 +103,6 @@
   textarea::placeholder { color: var(--placeholder); }
   textarea:focus { outline: none; border-color: var(--accent); box-shadow: 4px 4px 0 var(--ink); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .earlier { margin-top: 32px; border-top: 2px solid var(--ink); padding-top: 16px; }
-  .earlier h3 { margin: 0 0 10px; }
-  .earlier ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-  .earlier li { display: grid; gap: 4px; }
-  .earlier .state.fixed { color: var(--fixed); }
-  .earlier .state.open { color: var(--open); }
-  .earlier a { color: inherit; }
   .bar { position: fixed; inset: auto 0 0 var(--sidebar); background: var(--page); border-top: 2px solid var(--ink); padding: 12px 40px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
   .bar label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
   .bar label input { accent-color: var(--ink); }
@@ -152,10 +147,6 @@
   <label class="field" for="comment">Comments to address</label>
   <textarea id="comment" rows="3" placeholder="What should change? One request per line. Turn on Pin mode (P) to pin a spot."></textarea>
   <div class="applies" id="applies" role="group" aria-label="Applies to"><button type="button" data-applies="this screen" aria-pressed="false">This screen</button><button type="button" data-applies="both platforms" aria-pressed="false">Both platforms</button><button type="button" data-applies="everywhere" aria-pressed="false">Everywhere</button></div>
-  <section class="earlier" id="earlier" hidden>
-    <h3>Earlier comments</h3>
-    <ul id="earlier-list"></ul>
-  </section>
 </main>
 <div class="bar">
   <label><input type="checkbox" id="highlights" checked> Highlight changes</label>
@@ -189,16 +180,12 @@ const SIDEBAR_MAX = 560;
 const ADVANCE_DELAY_MS = 140;
 const COPY_LABEL_MS = 1600;
 const BUBBLE_GAP = 16;
-const DRAG_PX = 5;
 const STATE_KEY = 'ui-review-state:' + data.title + ':' + data.round.id;
 const ACCORDION_KEY = 'ui-review-accordion:' + data.title + ':' + data.round.id;
 let current = 0;
 let lightboxSide = 0;
 let pinMode = false;
 let bubble = null;
-let zoomed = null;
-let dragFrom = null;
-let dragged = false;
 
 const el = id => document.getElementById(id);
 const item = () => data.items[current];
@@ -211,13 +198,15 @@ const coverage = data.coverage;
 el('coverage').textContent = 'Coverage ' + coverage.captured + ' / ' + coverage.inventory + ' captured' + (coverage.waived ? ' · ' + coverage.waived + ' waived' : '') + (coverage.uncovered ? ' · ' + coverage.uncovered + ' uncovered' : '');
 const icon = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>';
 const markOf = id => comments.get(id).trim() || pins.get(id).length ? 'comment' : approved.has(id) ? 'approved' : '';
-const sections = [...data.groups.filter(group => data.items.some(entry => entry.issueId === group.id)).map(group => 'group:' + group.id), ...(coverage.gaps.length ? ['gaps'] : [])];
+const sections = [...data.groups.filter(group => data.items.some(entry => entry.issueId === group.id)).map(group => 'group:' + group.id), ...(data.earlier.length ? ['earlier'] : []), ...(coverage.gaps.length ? ['gaps'] : [])];
 let accordion = {};
 try {
   const saved = JSON.parse(localStorage.getItem(ACCORDION_KEY));
   if (saved && typeof saved === 'object' && !Array.isArray(saved) && Object.entries(saved).every(([section, open]) => sections.includes(section) && typeof open === 'boolean')) accordion = saved;
 } catch (error) {}
 const section = (name, open) => ' data-section="' + esc(name) + '"' + ((accordion[name] ?? open) ? ' open' : '');
+const openNotes = data.earlier.filter(note => note.state === 'open').length;
+const earlierHtml = data.earlier.length ? '<details' + section('earlier', openNotes > 0) + '><summary>Earlier comments · ' + data.earlier.length + (openNotes ? ' · ' + openNotes + ' open' : '') + '</summary>' + data.earlier.map((note, index) => (note.target ? '<a class="row note" href="#' + encodeURIComponent(note.target) + '"' : '<div class="row note uncovered"') + ' data-earlier="' + index + '" data-state="' + note.state + '"><i class="mark" aria-hidden="true"></i><span>' + esc(note.text) + '</span>' + (note.target ? '</a>' : '</div>')).join('') + '</details>' : '';
 const gapsHtml = coverage.gaps.length ? '<details' + section('gaps', false) + '><summary>Not captured · ' + coverage.gaps.length + '</summary>' + coverage.gaps.map((gap, index) => '<div class="row uncovered" data-gap="' + index + '">' + icon(gap.device) + '<span>' + esc(gap.title) + '</span></div>').join('') + '</details>' : '';
 
 function nav() {
@@ -228,7 +217,7 @@ function nav() {
       const index = data.items.indexOf(entry);
       return '<a class="row" href="#' + encodeURIComponent(entry.id) + '" data-index="' + index + '"' + (markOf(entry.id) ? ' data-mark="' + markOf(entry.id) + '"' : '') + '>' + icon(entry.device) + '<span>' + esc(entry.title) + '</span><i class="mark" aria-hidden="true"></i></a>';
     }).join('') + '</details>';
-  }).join('') + gapsHtml;
+  }).join('') + earlierHtml + gapsHtml;
 }
 
 function frame(side, label) {
@@ -243,7 +232,6 @@ function shot(side, label) {
 
 function renderPins() {
   const entry = item();
-  zoomed = null;
   el('pair').innerHTML = shot(entry.before, 'Before') + shot(entry.after, 'After');
   el('pins').innerHTML = pins.get(entry.id).map((pin, index) => '<li><span class="pin-dot">' + (index + 1) + '</span><span class="side">' + pin.side + '</span><textarea rows="1" data-pin="' + index + '" aria-label="Comment for pin ' + (index + 1) + '" placeholder="What should change here?">' + esc(pin.comment) + '</textarea><button type="button" data-remove="' + index + '" aria-label="Remove pin ' + (index + 1) + '">×</button></li>').join('');
   for (const button of el('applies').querySelectorAll('button')) button.setAttribute('aria-pressed', String(applies.get(entry.id) === button.dataset.applies));
@@ -269,7 +257,7 @@ function showBubble() {
   node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
-function openBubble(next) { bubble = next; unzoom(); renderPins(); }
+function openBubble(next) { bubble = next; renderPins(); }
 function closeBubble() { bubble = null; renderPins(); }
 function saveBubble(text) {
   const list = pins.get(item().id);
@@ -280,28 +268,10 @@ function saveBubble(text) {
   closeBubble();
 }
 
-function pan(event) {
-  const box = zoomed.getBoundingClientRect();
-  const at = (offset, length) => Math.min(Math.max(offset / length, 0), 1) * 100;
-  zoomed.querySelector('.canvas').style.transformOrigin = at(event.clientX - box.left, box.width) + '% ' + at(event.clientY - box.top, box.height) + '%';
-}
-function unzoom() {
-  if (!zoomed) return;
-  zoomed.classList.remove('zoomed');
-  zoomed = null;
-}
-function zoom(shot, event) {
-  if (zoomed === shot) return unzoom();
-  unzoom();
-  zoomed = shot;
-  pan(event);
-  shot.classList.add('zoomed');
-}
 function setPinMode(value) {
   pinMode = value;
   el('pin-mode').checked = value;
   document.body.classList.toggle('pin-mode', value);
-  unzoom();
   if (!value && bubble) closeBubble();
 }
 
@@ -394,9 +364,10 @@ function showSide(index) {
   lightboxSide = index;
   el('lightbox').innerHTML = frame(side, SIDES[index]);
 }
+function enlarge(index) { el('lightbox').hidden = false; showSide(index); }
 el('pair').onclick = event => {
-  const enlarge = event.target.closest('[data-enlarge]');
-  if (enlarge) { el('lightbox').hidden = false; showSide(Number(enlarge.dataset.enlarge)); return; }
+  const button = event.target.closest('[data-enlarge]');
+  if (button) return enlarge(Number(button.dataset.enlarge));
   if (event.target.closest('.bubble')) return;
   const dot = event.target.closest('.pin-dot[data-pin]');
   if (dot) {
@@ -406,8 +377,9 @@ el('pair').onclick = event => {
   }
   const target = event.target.closest('.shot[data-side]');
   if (!target) return;
-  if (!pinMode) { if (!dragged) zoom(target, event); return; }
-  const index = Number(target.dataset.side), side = [item().before, item().after][index];
+  const index = Number(target.dataset.side);
+  if (!pinMode) return enlarge(index);
+  const side = [item().before, item().after][index];
   const box = target.querySelector('img').getBoundingClientRect();
   const at = (offset, length, size) => Math.round(Math.min(Math.max(offset / length, 0), 1) * size);
   openBubble({ index: null, side: SIDES[index].toLowerCase(), x: at(event.clientX - box.left, box.width, side.width), y: at(event.clientY - box.top, box.height, side.height) });
@@ -417,12 +389,6 @@ el('pair').addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); event.stopPropagation(); saveBubble(event.target.value); }
   else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeBubble(); }
 });
-el('pair').addEventListener('pointerdown', event => { dragFrom = [event.clientX, event.clientY]; dragged = false; });
-el('pair').addEventListener('pointermove', event => {
-  if (dragFrom && Math.hypot(event.clientX - dragFrom[0], event.clientY - dragFrom[1]) > DRAG_PX) dragged = true;
-  if (zoomed && zoomed.contains(event.target)) pan(event);
-});
-window.addEventListener('pointerup', () => { dragFrom = null; });
 document.addEventListener('click', event => {
   if (!bubble || event.target.closest('.bubble')) return;
   const inPair = el('pair').contains(event.target);
@@ -468,7 +434,6 @@ window.addEventListener('keydown', event => {
   else if (event.key === 'ArrowLeft') go(current - 1);
   else if (event.key === 'a' || event.key === 'A') { event.preventDefault(); setApproved(!approved.has(item().id)); }
   else if (event.key === 'p' || event.key === 'P') { event.preventDefault(); setPinMode(!pinMode); }
-  else if (event.key === 'Escape') unzoom();
 });
 window.addEventListener('hashchange', () => {
   const index = data.items.findIndex(entry => entry.id === decodeURIComponent(location.hash.slice(1)));
@@ -507,9 +472,12 @@ handle.addEventListener('dblclick', () => {
 
 const tip = el('tip');
 el('nav').addEventListener('mouseover', event => {
-  const row = event.target.closest('a[data-index], [data-gap]');
+  const row = event.target.closest('a[data-index], [data-gap], [data-earlier]');
   if (!row) return;
-  if (row.dataset.gap) {
+  if (row.dataset.earlier) {
+    const note = data.earlier[Number(row.dataset.earlier)];
+    tip.innerHTML = esc(note.text) + '<small>' + esc(note.round + ' · ' + note.title) + '</small>';
+  } else if (row.dataset.gap) {
     const gap = coverage.gaps[Number(row.dataset.gap)];
     tip.innerHTML = esc(gap.title) + '<small>' + esc(gap.platform + ' · ' + (gap.waiver ? 'waived by ' + gap.waiver.by : 'uncovered')) + '</small>' + esc(gap.reason);
   } else {
@@ -523,11 +491,6 @@ el('nav').addEventListener('mouseover', event => {
 });
 el('nav').addEventListener('mouseleave', () => { tip.hidden = true; });
 document.querySelector('aside').addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
-
-if (data.earlier.length) {
-  el('earlier').hidden = false;
-  el('earlier-list').innerHTML = data.earlier.map(note => '<li><span class="state ' + note.state + '">' + note.state + '</span><span>' + esc(note.round) + ' · ' + (note.target ? '<a href="#' + encodeURIComponent(note.target) + '">' + esc(note.title) + '</a>' : esc(note.title)) + '</span><span>' + esc(note.text) + '</span></li>').join('');
-}
 
 function decisionsText() {
   return FORMAT_DECISIONS({
