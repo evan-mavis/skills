@@ -1092,7 +1092,7 @@ const pinHarness = String.raw`<script>
     clickAt(1, 0.25, 0.25);
     const bubble = el('pair').querySelector('.bubble');
     result.focused = document.activeElement === field();
-    result.bubble = { side: bubble.closest('.shot').dataset.side, flip: bubble.dataset.flip, inside: bubble.offsetLeft >= 0 && bubble.offsetLeft + bubble.offsetWidth <= bubble.closest('.shot').clientWidth, pins: counts(), zoomed: shots().some(shot => shot.classList.contains('zoomed')) };
+    result.bubble = { children: [...bubble.children].map(node => node.tagName), side: bubble.closest('.shot').dataset.side, flip: bubble.dataset.flip, inside: bubble.offsetLeft >= 0 && bubble.offsetLeft + bubble.offsetWidth <= bubble.closest('.shot').clientWidth, pins: counts(), zoomed: shots().some(shot => shot.classList.contains('zoomed')) };
     type(field(), 'Make this');
     press('Enter', { shiftKey: true }, field());
     result.shiftEnter = { open: !!field(), pins: counts() };
@@ -1152,7 +1152,7 @@ test('magnifier by default; in pin mode a click opens a bubble whose Enter saves
     assert.deepEqual(pinned.toggle, { next: true, className: 'looks-good', text: 'Pin mode' });
     assert.deepEqual(pinned.pinOn, { pinMode: true, checked: true, cursor: 'crosshair' });
     assert.equal(pinned.focused, true);
-    assert.deepEqual(pinned.bubble, { side: '1', flip: 'right', inside: true, pins: [0, 0], zoomed: false });
+    assert.deepEqual(pinned.bubble, { children: ['TEXTAREA'], side: '1', flip: 'right', inside: true, pins: [0, 0], zoomed: false });
     assert.deepEqual(pinned.shiftEnter, { open: true, pins: [0, 0] });
     assert.deepEqual(pinned.saved, { open: false, pins: [1, 1] });
     assert.deepEqual(pinned.escaped, { open: false, pins: [1, 1], pinMode: true });
