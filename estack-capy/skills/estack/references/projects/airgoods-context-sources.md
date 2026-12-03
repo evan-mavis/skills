@@ -2,7 +2,7 @@
 
 Use this map for Estack's [Gather context](../../SKILL.md#gather-context) step on Airgoods work. It records how the team uses each service. It does not record whether a connector is available now. Confirm access and current tool names in the session before relying on a service, and report a missing one as a gap.
 
-In Capy, check the session's connected MCP servers with `tools.mcp.find` or the tool list, and read Slack with the Slack tools. On 2026-11-24 one Capy session showed Linear, Neon, PostHog, Render, Sentry, Vercel, and Slack connected, and Algolia, Expo, Notion, Resend, Sanity, and Stripe not visible. Treat that as a hint, not as current status.
+In Capy, check the session's connected MCP servers with `tools.mcp.find` or the tool list, and read Slack with the Slack tools. On 2026-11-24 one Capy session showed Linear, Neon, PostHog, Render, Sentry, Vercel, and Slack connected, and Algolia, Expo, Notion, Resend, Sanity, and Stripe not visible. On 2026-12-03 Evan connected Intercom as an MCP server. Treat that as a hint, not as current status.
 
 Pick only the services that bear on the task, and read only what answers its open questions.
 
@@ -12,6 +12,7 @@ Pick only the services that bear on the task, and read only what answers its ope
 | --- | --- | --- | --- |
 | Linear | Issues, specs, and sprint state | What was asked and by whom, acceptance criteria, comments, attachments, linked Slack posts, customer requests, and related issues | Issue / ticket tracker |
 | Slack | Team discussion and customer reports | What a linked post says, who reported the problem, and what the team already tried | Real-time team chat |
+| Intercom | Customer support conversations and the help center | What a customer reported in their own words, the conversation history with support, which account and plan they're on, and which help articles already cover the question | Other |
 | Notion | Company knowledge, sprint planning, user interviews, and Evan's personal todos | Product intent, earlier decisions, sprint goals, and what users said in interviews | Long-form documents |
 | PostHog | A/B tests, feature flags, and product analytics | Whether a flag or experiment gates the code, who sees which variant, and how users behave | Product analytics warehouse |
 | Sentry | Backend logging and observability | Which errors fire, how often, since which release, and with what stack trace | Error / exception tracking |
@@ -34,4 +35,4 @@ Before trusting a development record, follow `docs/verification/dev-data.md` in 
 
 ## Safety
 
-Every lookup is read-only. Read environment variable names, never their values. Summarize database rows, Stripe records, and customer reports instead of copying them, and keep secrets, credentials, and customer data out of output. Read Evan's personal todos only when the task concerns them.
+Every lookup is read-only. Read environment variable names, never their values. Summarize database rows, Stripe records, customer reports, and Intercom conversations instead of copying them, and keep secrets, credentials, and customer data out of output. Read Evan's personal todos only when the task concerns them.
