@@ -1277,7 +1277,7 @@ const fitHarness = String.raw`<script>
         lightbox = { at: toPixels(dot, el('lightbox').querySelector('img'), sides[1]), width: box(el('lightbox').querySelector('img')).width };
         el('lightbox').click();
       }
-      result.items[item().variant] = { space: [box(document.querySelector('aside')).right, document.documentElement.clientWidth], column, head: [box(document.querySelector('.head')).left, box(document.querySelector('.head')).right], comment: [box(el('comment')).left, box(el('comment')).right], figures: [figures[0].left, figures[figures.length - 1].right], shots, limit: innerHeight - box(document.querySelector('.bar')).height, explain: box(el('item-explain')).width, measureCh, dots, lightbox };
+      result.items[item().variant] = { space: [box(document.querySelector('aside')).right, box(document.body).right], column, head: [box(document.querySelector('.head')).left, box(document.querySelector('.head')).right], comment: [box(el('comment')).left, box(el('comment')).right], figures: [figures[0].left, figures[figures.length - 1].right], shots, limit: innerHeight - box(document.querySelector('.bar')).height, explain: box(el('item-explain')).width, measureCh, dots, lightbox };
     }
     return result;
   };
