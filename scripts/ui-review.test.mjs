@@ -1245,3 +1245,136 @@ test('earlier comments start collapsed when every one is fixed and do not render
     assert.deepEqual(await open(), { sections: [['group:checkout', true], ['gaps', false]], main: false });
   });
 }));
+
+const fitHarness = String.raw`<script>
+(() => {
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  const box = node => node.getBoundingClientRect();
+  const toPixels = (dot, img, side) => { const d = box(dot), i = box(img); return [(d.left + d.width / 2 - i.left) / i.width * side.width, (d.top + d.height / 2 - i.top) / i.height * side.height]; };
+  const bubbleAt = () => {
+    const node = el('pair').querySelector('.bubble'), shot = node.closest('.shot'), dot = shot.querySelector('.pin-dot[data-pin="0"]');
+    return { gap: box(node).left - (box(dot).left + box(dot).width / 2), inside: node.offsetLeft >= 0 && node.offsetLeft + node.offsetWidth <= shot.clientWidth && node.offsetTop >= 0 && node.offsetTop + node.offsetHeight <= shot.clientHeight };
+  };
+  const measure = async () => {
+    const result = { viewport: [innerWidth, innerHeight], items: {} };
+    for (const index of [1, 0]) {
+      go(index); await wait(50);
+      const main = document.querySelector('main'), style = getComputedStyle(main), outer = box(main);
+      const column = [outer.left + parseFloat(style.paddingLeft), outer.right - parseFloat(style.paddingRight)];
+      const figures = [...el('pair').querySelectorAll('figure')].map(box);
+      const sides = [item().before, item().after];
+      const shots = [...el('pair').querySelectorAll('.shot')].map((shot, side) => {
+        const frame = box(shot), img = box(shot.querySelector('img'));
+        return { width: img.width, height: img.height, natural: [sides[side].width, sides[side].height], hug: [frame.width - img.width, frame.height - img.height], bottom: frame.bottom };
+      });
+      const probe = document.createElement('span'); probe.style.cssText = 'position: absolute; width: 80ch;'; el('item-explain').append(probe);
+      const measureCh = box(probe).width; probe.remove();
+      const dots = [...el('pair').querySelectorAll('.shot .pin-dot[data-pin]')].map(dot => ({ at: toPixels(dot, dot.closest('.shot').querySelector('img'), sides[Number(dot.closest('.shot').dataset.side)]), pin: pins.get(item().id)[Number(dot.dataset.pin)] }));
+      let lightbox = null;
+      if (dots.length) {
+        document.querySelector('#pair [data-enlarge="1"]').click();
+        const dot = el('lightbox').querySelector('.pin-dot');
+        lightbox = { at: toPixels(dot, el('lightbox').querySelector('img'), sides[1]), width: box(el('lightbox').querySelector('img')).width };
+        el('lightbox').click();
+      }
+      result.items[item().variant] = { space: [box(document.querySelector('aside')).right, document.documentElement.clientWidth], column, head: [box(document.querySelector('.head')).left, box(document.querySelector('.head')).right], comment: [box(el('comment')).left, box(el('comment')).right], figures: [figures[0].left, figures[figures.length - 1].right], shots, limit: innerHeight - box(document.querySelector('.bar')).height, explain: box(el('item-explain')).width, measureCh, dots, lightbox };
+    }
+    return result;
+  };
+  const steps = {
+    measure,
+    pin: async () => {
+      el('pin-mode').click();
+      const img = el('pair').querySelectorAll('img')[1], frame = box(img);
+      img.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: frame.left + frame.width * 0.3, clientY: frame.top + frame.height * 0.4 }));
+      el('pair').querySelector('.bubble textarea').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      el('pin-mode').click();
+      return pins.get(item().id)[0];
+    },
+    open: async () => { el('pair').querySelector('.pin-dot[data-pin="0"]').click(); await wait(50); return bubbleAt(); },
+    bubble: async () => bubbleAt(),
+  };
+  window.addEventListener('message', async event => parent.postMessage(await steps[event.data](), '*'));
+})();
+</script>`;
+
+const fitFrame = String.raw`<!doctype html><body style="margin: 0"><iframe id="frame" src="round.html" style="border: 0; width: 1280px; height: 1440px"></iframe><script>
+const frame = document.getElementById('frame');
+const ask = step => new Promise(done => { addEventListener('message', event => done(event.data), { once: true }); frame.contentWindow.postMessage(step, '*'); });
+const size = width => new Promise(done => { frame.style.width = width + 'px'; setTimeout(done, 300); });
+frame.onload = async () => {
+  await new Promise(done => setTimeout(done, 300));
+  const result = { pin: await ask('pin'), widths: {} };
+  for (const width of [1280, 1920, 3440]) { await size(width); result.widths[width] = await ask('measure'); }
+  result.opened = await ask('open');
+  await size(1280);
+  result.resized = await ask('bubble');
+  const output = document.createElement('output');
+  output.id = 'results';
+  output.textContent = JSON.stringify(result);
+  document.body.append(output);
+};
+</script></body>`;
+
+const fitReview = (c, d) => {
+  const desktop = capture => ({ ...capture, viewport: { width: 1440, height: 900, deviceScaleFactor: 1 } });
+  const phone = capture => ({ ...capture, viewport: { width: 390, height: 844, deviceScaleFactor: 1 } });
+  for (const side of ['before', 'after']) Object.assign(c[side], { src: 'captures/desktop-' + side + '.png', width: 1440, height: 900, capture: desktop(c[side].capture) });
+  const mobile = comparison('phone', { title: 'Reminder on a phone', variant: 'mobile 390' });
+  for (const side of ['before', 'after']) Object.assign(mobile[side], { src: 'captures/phone-' + side + '.png', width: 390, height: 844, capture: phone(mobile[side].capture) });
+  d.rounds[0].comparisons.push(mobile);
+  d.coverage.items[1] = surface('checkout-mobile', 'mobile-web', { comparison: 'phone' });
+};
+
+test('the column centers beside the sidebar and each pair scales to fill it at 1280, 1920, and 3440, with pins, the bubble, and the lightbox in place through a resize', { skip: !chrome && 'no Chrome found; set CHROME_PATH' }, () => withReview(fitReview, async (run, directory, data) => {
+  const shades = { before: [230, 236, 255], after: [255, 236, 214] };
+  for (const [name, width, height] of [['desktop', 1440, 900], ['phone', 390, 844]]) for (const side of ['before', 'after']) {
+    const bytes = encodePng(width, height, screen([{ x: 8, y: 4, width: 8, height: 8, color: [20, 20, 20] }, { x: 0, y: 0, width, height, color: shades[side] }])(width, height));
+    await writeFile(join(directory, 'captures/' + name + '-' + side + '.png'), bytes);
+    for (const c of data.rounds[0].comparisons.filter(entry => (entry.id === 'phone') === (name === 'phone'))) c[side].sha256 = sha256(bytes);
+  }
+  await writeFile(join(directory, 'review.json'), JSON.stringify(data));
+  const page = join(directory, 'round.html');
+  await writeFile(page, (await buildRound(directory, 'round-1', { output: page })).replace('</body>', fitHarness + '</body>'));
+  await writeFile(join(directory, 'frame.html'), fitFrame);
+  const profile = await mkdtemp(join(tmpdir(), 'ui-review-chrome-'));
+  try {
+    const result = await openRound(join(directory, 'frame.html'), profile);
+    const near = (actual, expected, tolerance, message) => assert.ok(Math.abs(actual - expected) <= tolerance, message + ': ' + actual + ' vs ' + expected);
+    assert.equal(result.pin.side, 'after');
+    for (const [width, measured] of Object.entries(result.widths)) {
+      assert.deepEqual(measured.viewport, [Number(width), 1440]);
+      for (const [variant, shown] of Object.entries(measured.items)) {
+        const at = width + ' ' + variant;
+        near(shown.column[0] - shown.space[0], shown.space[1] - shown.column[1], 1, at + ' column centered beside the sidebar');
+        near(shown.head[0], shown.column[0], 1, at + ' header starts with the column');
+        near(shown.head[1], shown.column[1], 1, at + ' header ends with the column');
+        near(shown.comment[0], shown.column[0], 1, at + ' comments start with the column');
+        near(shown.comment[1], shown.column[1], 1, at + ' comments end with the column');
+        near(shown.figures[0] - shown.column[0], shown.column[1] - shown.figures[1], 1, at + ' pair centered in the column');
+        assert.ok(shown.explain <= shown.measureCh + 1, at + ' summary stays within 80ch');
+        const [before, after] = shown.shots;
+        near(before.width, after.width, 0.5, at + ' paired widths');
+        near(before.height, after.height, 0.5, at + ' paired heights');
+        for (const shot of shown.shots) {
+          near(shot.width / shot.height, shot.natural[0] / shot.natural[1], 0.01, at + ' aspect ratio');
+          assert.deepEqual(shot.hug.map(Math.round), [4, 4], at + ' frame hugs the image');
+          assert.ok(shot.bottom <= shown.limit, at + ' shot ends above the bottom bar');
+        }
+        if (variant === 'desktop') {
+          near(before.width * 2 + 8 + 16, shown.column[1] - shown.column[0], 2, at + ' desktop pair fills the column');
+          for (const dot of shown.dots) { near(dot.at[0], dot.pin.x, 1, at + ' pin x'); near(dot.at[1], dot.pin.y, 1, at + ' pin y'); }
+          assert.equal(shown.dots.length, 1);
+          near(shown.lightbox.at[0], result.pin.x, 1, at + ' lightbox pin x');
+          near(shown.lightbox.at[1], result.pin.y, 1, at + ' lightbox pin y');
+          near(shown.lightbox.width, Math.min(1440, Number(width) - 32) - 4, 1, at + ' lightbox width');
+        }
+      }
+    }
+    assert.ok(result.widths[3440].items.desktop.shots[0].width > 1400, 'a desktop pair at 3440 is far wider than 400px');
+    assert.ok(result.widths[3440].items['mobile 390'].shots[0].height > 1000, 'a phone pair at 3440 uses the height');
+    for (const placed of [result.opened, result.resized]) { assert.equal(placed.inside, true); near(placed.gap, 16, 1, 'bubble beside its pin'); }
+  } finally {
+    await rm(profile, { recursive: true, force: true });
+  }
+}));

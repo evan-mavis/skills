@@ -59,7 +59,7 @@
   body.resizing { user-select: none; cursor: col-resize; }
   #tip { position: fixed; z-index: 20; pointer-events: none; max-width: 320px; background: var(--ink); color: var(--page); box-shadow: 3px 3px 0 var(--accent); padding: 6px 9px; font: 600 12px/1.35 var(--sans); }
   #tip small { display: block; margin-top: 2px; font-size: 10px; color: var(--tip-meta); }
-  main { padding: 32px 40px 140px; max-width: 1120px; min-width: 0; }
+  main { padding: 32px clamp(20px, 3vw, 56px) 140px; min-width: 0; }
   .head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
   h2 { font-size: 24px; font-weight: 800; line-height: 1.25; letter-spacing: -.02em; margin: 0 0 6px; }
   .meta { display: flex; gap: 12px; flex-wrap: wrap; font-weight: 400; }
@@ -67,11 +67,11 @@
   .looks-good { flex: none; display: flex; gap: 10px; align-items: center; padding: 6px 10px; border: 2px solid var(--ink); cursor: pointer; user-select: none; }
   .looks-good:has(input:checked) { background: var(--accent); color: var(--accent-ink); }
   .looks-good input { width: 18px; height: 18px; margin: 0; cursor: pointer; accent-color: var(--ink); }
-  .explain { margin: 14px 0 0; max-width: 70ch; }
-  .look { margin: 8px 0 0; font-size: 13px; }
-  .gap { margin: 10px 0 0; color: var(--open); font-size: 13px; }
-  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
-  figure { margin: 0; }
+  .explain { margin: 14px 0 0; max-width: 80ch; }
+  .look { margin: 8px 0 0; font-size: 13px; max-width: 80ch; }
+  .gap { margin: 10px 0 0; color: var(--open); font-size: 13px; max-width: 80ch; }
+  .pair { display: flex; justify-content: center; gap: 16px; margin-top: 20px; }
+  figure { margin: 0; flex: none; }
   figcaption { margin-bottom: 6px; }
   .shot { position: relative; border: 2px solid var(--ink); background: var(--page); cursor: zoom-in; }
   .canvas { position: relative; }
@@ -95,7 +95,7 @@
   .shot svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .hide-highlights .overlay { display: none; }
   .shot.missing { display: grid; place-items: center; min-height: 220px; font-size: 13px; cursor: default; }
-  .copy { margin-top: 16px; padding: 10px 12px; border: 2px solid var(--ink); max-width: 70ch; }
+  .copy { margin-top: 16px; padding: 10px 12px; border: 2px solid var(--ink); max-width: 80ch; }
   .copy del { color: var(--before); background: color-mix(in srgb, var(--before) 10%, transparent); }
   .copy ins { color: var(--after); background: color-mix(in srgb, var(--after) 12%, transparent); text-decoration: none; }
   label.field { display: block; margin: 20px 0 6px; }
@@ -115,7 +115,7 @@
   #lightbox[hidden] { display: none; }
   #lightbox .shot { width: min(100%, var(--natural)); flex: none; border-color: var(--page); cursor: zoom-out; }
   #lightbox .pin-dot { pointer-events: none; }
-  @media (max-width: 600px) { body { grid-template-columns: 1fr; } aside { position: static; height: auto; max-height: 34dvh; border-right: 0; border-bottom: 2px solid var(--ink); } .resize { display: none; } .bar { left: 0; padding: 12px 18px; } main { padding: 20px 18px 200px; } .pair { grid-template-columns: 1fr; } }
+  @media (max-width: 600px) { body { grid-template-columns: 1fr; } aside { position: static; height: auto; max-height: 34dvh; border-right: 0; border-bottom: 2px solid var(--ink); } .resize { display: none; } .bar { left: 0; padding: 12px 18px; } main { padding: 20px 18px 200px; } .pair { display: grid; grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -180,6 +180,10 @@ const SIDEBAR_MAX = 560;
 const ADVANCE_DELAY_MS = 140;
 const COPY_LABEL_MS = 1600;
 const BUBBLE_GAP = 16;
+const SHOT_BORDER = 4;
+const PAIR_BOTTOM_GAP = 16;
+const MIN_SHOT_HEIGHT = 240;
+const stacked = matchMedia('(max-width: 600px)');
 const STATE_KEY = 'ui-review-state:' + data.title + ':' + data.round.id;
 const ACCORDION_KEY = 'ui-review-accordion:' + data.title + ':' + data.round.id;
 let current = 0;
@@ -235,7 +239,24 @@ function renderPins() {
   el('pair').innerHTML = shot(entry.before, 'Before') + shot(entry.after, 'After');
   el('pins').innerHTML = pins.get(entry.id).map((pin, index) => '<li><span class="pin-dot">' + (index + 1) + '</span><span class="side">' + pin.side + '</span><textarea rows="1" data-pin="' + index + '" aria-label="Comment for pin ' + (index + 1) + '" placeholder="What should change here?">' + esc(pin.comment) + '</textarea><button type="button" data-remove="' + index + '" aria-label="Remove pin ' + (index + 1) + '">×</button></li>').join('');
   for (const button of el('applies').querySelectorAll('button')) button.setAttribute('aria-pressed', String(applies.get(entry.id) === button.dataset.applies));
+  fit();
   if (bubble) showBubble();
+}
+
+function fit() {
+  const pair = el('pair'), shots = [...pair.querySelectorAll('.shot')], sides = [item().before, item().after], present = sides.filter(Boolean);
+  for (const node of shots) node.style.width = node.style.height = '';
+  if (stacked.matches || !present.length) return placeBubble();
+  const caption = pair.querySelector('figcaption');
+  const half = (pair.clientWidth - parseFloat(getComputedStyle(pair).columnGap)) / 2 - SHOT_BORDER;
+  const tall = innerHeight - (pair.getBoundingClientRect().top + scrollY) - caption.offsetHeight - parseFloat(getComputedStyle(caption).marginBottom) - document.querySelector('.bar').offsetHeight - PAIR_BOTTOM_GAP - SHOT_BORDER;
+  const scale = Math.min(half / Math.max(...present.map(side => side.width)), Math.max(tall, MIN_SHOT_HEIGHT) / Math.max(...present.map(side => side.height)));
+  shots.forEach((node, index) => {
+    const side = sides[index] ?? present[0];
+    node.style.width = side.width * scale + SHOT_BORDER + 'px';
+    if (!sides[index]) node.style.height = side.height * scale + SHOT_BORDER + 'px';
+  });
+  placeBubble();
 }
 
 function showBubble() {
@@ -247,14 +268,21 @@ function showBubble() {
   shot.insertAdjacentHTML('beforeend', '<div class="bubble" role="dialog" aria-label="Comment for pin ' + number + '"><textarea rows="2" aria-label="Comment for pin ' + number + '" placeholder="What should change here?"></textarea></div>');
   const node = shot.querySelector('.bubble'), field = node.querySelector('textarea');
   field.value = bubble.index === null ? '' : list[bubble.index].comment;
-  const width = shot.clientWidth, height = shot.clientHeight, x = left / 100 * width, y = top / 100 * height;
+  placeBubble();
+  field.focus();
+  field.setSelectionRange(field.value.length, field.value.length);
+  node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function placeBubble() {
+  const node = el('pair').querySelector('.bubble');
+  if (!node) return;
+  const shot = node.closest('.shot'), side = [item().before, item().after][Number(shot.dataset.side)];
+  const width = shot.clientWidth, height = shot.clientHeight, x = bubble.x / side.width * width, y = bubble.y / side.height * height;
   const right = x + BUBBLE_GAP + node.offsetWidth <= width;
   node.dataset.flip = right ? 'right' : 'left';
   node.style.left = Math.max(4, Math.min(right ? x + BUBBLE_GAP : x - BUBBLE_GAP - node.offsetWidth, width - node.offsetWidth - 4)) + 'px';
   node.style.top = Math.max(4, Math.min(y - 14, height - node.offsetHeight - 4)) + 'px';
-  field.focus();
-  field.setSelectionRange(field.value.length, field.value.length);
-  node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 function openBubble(next) { bubble = next; renderPins(); }
@@ -530,6 +558,14 @@ const start = data.items.findIndex(entry => entry.id === decodeURIComponent(loca
 current = start >= 0 ? start : 0;
 nav();
 render();
+let fittedWidth = el('pair').clientWidth;
+new ResizeObserver(() => {
+  if (el('pair').clientWidth === fittedWidth) return;
+  fittedWidth = el('pair').clientWidth;
+  fit();
+}).observe(el('pair'));
+window.addEventListener('resize', fit);
+stacked.addEventListener('change', fit);
 </script>
 </body>
 </html>
