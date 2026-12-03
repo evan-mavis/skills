@@ -1378,3 +1378,54 @@ test('the column centers beside the sidebar and each pair scales to fill it at 1
     await rm(profile, { recursive: true, force: true });
   }
 }));
+
+const orderHarness = String.raw`<script>
+(async () => {
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  const key = name => window.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+  const aside = document.querySelector('aside');
+  const visible = () => { const row = el('nav').querySelector('[aria-current]').getBoundingClientRect(), box = aside.getBoundingClientRect(); return row.top >= box.top - 1 && row.bottom <= box.bottom + 1; };
+  const walk = async (count, press, delay = 0) => { const seen = [item().id], shown = [visible()]; for (let n = 0; n < count; n++) { press(); await wait(delay); seen.push(item().id); shown.push(visible()); } return { seen, shown }; };
+  await wait(200);
+  const result = { rows: [...el('nav').querySelectorAll('a.row')].map(row => data.items[Number(row.dataset.index)].id), items: data.items.map(entry => entry.id), start: item().id };
+  const total = result.rows.length;
+  result.approve = await walk(total, () => key('a'), 250);
+  go(Number(el('nav').querySelector('a.row').dataset.index));
+  result.right = await walk(total, () => key('ArrowRight'));
+  result.left = await walk(total, () => key('ArrowLeft'));
+  result.next = await walk(total, () => el('next').click());
+  result.prev = await walk(total, () => el('prev').click());
+  const output = document.createElement('output');
+  output.id = 'results';
+  output.textContent = JSON.stringify(result);
+  document.body.append(output);
+})();
+</script>`;
+
+const interleavedReview = (c, d) => {
+  d.issues = ['alpha', 'beta', 'gamma'].map(id => ({ id, title: id[0].toUpperCase() + id.slice(1), kind: 'feature' }));
+  d.rounds[0].comparisons = Array.from({ length: 36 }, (_, n) => comparison('c' + n, { issueId: d.issues[n % 3].id, title: 'Comparison ' + n, variant: n % 2 ? 'mobile 390' : 'desktop' }));
+  d.coverage.items = d.rounds[0].comparisons.map(entry => surface('surface-' + entry.id, entry.variant === 'desktop' ? 'desktop-web' : 'mobile-web', { comparison: entry.id }));
+};
+
+test('A, Next, Previous, and the arrow keys walk the sidebar top to bottom across groups, keep the current row in view, and stop at the ends', { skip: !chrome && 'no Chrome found; set CHROME_PATH' }, () => withReview(interleavedReview, async (run, directory) => {
+  const page = join(directory, 'round.html');
+  await writeFile(page, (await buildRound(directory, 'round-1', { output: page })).replace('</body>', orderHarness + '</body>'));
+  const profile = await mkdtemp(join(tmpdir(), 'ui-review-chrome-'));
+  try {
+    const result = await openRound(page, profile);
+    const sidebar = [0, 1, 2].flatMap(group => Array.from({ length: 12 }, (_, n) => 'round-1/c' + (n * 3 + group)));
+    assert.deepEqual(result.rows, sidebar);
+    assert.notDeepEqual(result.items, sidebar);
+    assert.equal(result.start, sidebar[0]);
+    const last = sidebar[sidebar.length - 1];
+    assert.deepEqual(result.approve.seen, [...sidebar, last]);
+    assert.deepEqual(result.right.seen, [...sidebar, last]);
+    assert.deepEqual(result.left.seen, [...[...sidebar].reverse(), sidebar[0]]);
+    assert.deepEqual(result.next.seen, [...sidebar, last]);
+    assert.deepEqual(result.prev.seen, [...[...sidebar].reverse(), sidebar[0]]);
+    for (const walk of ['approve', 'right', 'left']) assert.ok(result[walk].shown.every(Boolean), walk + ' keeps the current row in view');
+  } finally {
+    await rm(profile, { recursive: true, force: true });
+  }
+}));
