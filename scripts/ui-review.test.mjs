@@ -1429,3 +1429,41 @@ test('A, Next, Previous, and the arrow keys walk the sidebar top to bottom acros
     await rm(profile, { recursive: true, force: true });
   }
 }));
+
+const keyHarness = String.raw`<script>
+(async () => {
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  const pressP = () => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'p', bubbles: true, cancelable: true }));
+  const toggles = () => { const before = pinMode; pressP(); const after = pinMode; if (after !== before) setPinMode(before); return { toggled: after !== before, focus: document.activeElement.tagName + (document.activeElement.id ? '#' + document.activeElement.id : '') }; };
+  await wait(200);
+  const result = { hints: ['pin-mode', 'approve'].map(id => getComputedStyle(el(id).closest('label').querySelector('span'), '::after').content) };
+  result.start = toggles();
+  el('approve').focus(); el('approve').click(); result.approve = toggles(); await wait(250); result.approveLater = toggles();
+  const row = el('nav').querySelector('a.row'); row.focus(); row.click(); result.row = toggles();
+  const enlarge = document.querySelector('#pair [data-enlarge="0"]'); enlarge.focus(); enlarge.click(); result.inLightbox = toggles();
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); result.escaped = toggles();
+  enlarge.focus(); enlarge.click(); el('lightbox').click(); result.clicked = toggles();
+  el('pin-mode').focus(); result.checkbox = toggles();
+  el('next').focus(); result.button = toggles();
+  el('comment').focus(); result.comment = toggles(); el('comment').blur();
+  const output = document.createElement('output');
+  output.id = 'results';
+  output.textContent = JSON.stringify(result);
+  document.body.append(output);
+})();
+</script>`;
+
+test('P toggles Pin mode after Looks good, a sidebar row, the lightbox, or a focused control, never inside a text field, and both toggles show their key', { skip: !chrome && 'no Chrome found; set CHROME_PATH' }, () => withReview(designReview, async (run, directory) => {
+  const page = join(directory, 'round.html');
+  await writeFile(page, (await buildRound(directory, 'round-1', { output: page })).replace('</body>', keyHarness + '</body>'));
+  const profile = await mkdtemp(join(tmpdir(), 'ui-review-chrome-'));
+  try {
+    const result = await openRound(page, profile);
+    assert.deepEqual(result.hints, ['"P"', '"A"']);
+    for (const state of ['start', 'approve', 'approveLater', 'row', 'escaped', 'clicked', 'checkbox', 'button']) assert.equal(result[state].toggled, true, 'P after ' + state + ' with focus on ' + result[state].focus);
+    assert.equal(result.inLightbox.toggled, false);
+    assert.deepEqual(result.comment, { toggled: false, focus: 'TEXTAREA#comment' });
+  } finally {
+    await rm(profile, { recursive: true, force: true });
+  }
+}));
