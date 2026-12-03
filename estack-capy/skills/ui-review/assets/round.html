@@ -26,6 +26,7 @@
     --sidebar: 268px;
   }
   * { box-sizing: border-box; }
+  @media (min-width: 601px) { html { scrollbar-gutter: stable; } }
   body { margin: 0; color: var(--ink); background: var(--page); font: 14px/1.5 var(--sans); display: grid; grid-template-columns: var(--sidebar) 1fr; min-height: 100vh; }
   .label, aside p.round, nav summary, .meta, figcaption, label.field, .looks-good, .bar label, #tip small { font-family: var(--mono); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
   aside { position: sticky; top: 0; align-self: start; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--side); border-right: 2px solid var(--ink); padding: 20px 0; }
@@ -187,6 +188,7 @@ const SHOT_BORDER = 4;
 const PAIR_BOTTOM_GAP = 16;
 const MIN_SHOT_HEIGHT = 240;
 const stacked = matchMedia('(max-width: 600px)');
+let fittedWidth = 0;
 const STATE_KEY = 'ui-review-state:' + data.title + ':' + data.round.id;
 const ACCORDION_KEY = 'ui-review-accordion:' + data.title + ':' + data.round.id;
 let current = 0;
@@ -250,6 +252,7 @@ function renderPins() {
 function fit() {
   const pair = el('pair'), shots = [...pair.querySelectorAll('.shot')], sides = [item().before, item().after], present = sides.filter(Boolean);
   for (const node of shots) node.style.width = node.style.height = '';
+  fittedWidth = pair.clientWidth;
   if (stacked.matches || !present.length) return placeBubble();
   const caption = pair.querySelector('figcaption');
   const half = (pair.clientWidth - parseFloat(getComputedStyle(pair).columnGap)) / 2 - SHOT_BORDER;
@@ -567,12 +570,7 @@ const start = data.items.findIndex(entry => entry.id === decodeURIComponent(loca
 current = start >= 0 ? start : order[0];
 nav();
 render();
-let fittedWidth = el('pair').clientWidth;
-new ResizeObserver(() => {
-  if (el('pair').clientWidth === fittedWidth) return;
-  fittedWidth = el('pair').clientWidth;
-  fit();
-}).observe(el('pair'));
+new ResizeObserver(() => { if (el('pair').clientWidth !== fittedWidth) fit(); }).observe(el('pair'));
 window.addEventListener('resize', fit);
 stacked.addEventListener('change', fit);
 </script>
