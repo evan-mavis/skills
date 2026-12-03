@@ -26,7 +26,6 @@
     --sidebar: 268px;
   }
   * { box-sizing: border-box; }
-  @media (min-width: 601px) { html { scrollbar-gutter: stable; } }
   body { margin: 0; color: var(--ink); background: var(--page); font: 14px/1.5 var(--sans); display: grid; grid-template-columns: var(--sidebar) 1fr; min-height: 100vh; }
   .label, aside p.round, nav summary, .meta, figcaption, label.field, .looks-good, .bar label, #tip small { font-family: var(--mono); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
   aside { position: sticky; top: 0; align-self: start; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--side); border-right: 2px solid var(--ink); padding: 20px 0; }
@@ -251,18 +250,23 @@ function renderPins() {
 
 function fit() {
   const pair = el('pair'), shots = [...pair.querySelectorAll('.shot')], sides = [item().before, item().after], present = sides.filter(Boolean);
-  for (const node of shots) node.style.width = node.style.height = '';
-  fittedWidth = pair.clientWidth;
-  if (stacked.matches || !present.length) return placeBubble();
+  if (stacked.matches || !present.length) {
+    for (const node of shots) node.style.width = node.style.height = '';
+    fittedWidth = pair.clientWidth;
+    return placeBubble();
+  }
   const caption = pair.querySelector('figcaption');
-  const half = (pair.clientWidth - parseFloat(getComputedStyle(pair).columnGap)) / 2 - SHOT_BORDER;
-  const tall = innerHeight - (pair.getBoundingClientRect().top + scrollY) - caption.offsetHeight - parseFloat(getComputedStyle(caption).marginBottom) - document.querySelector('.bar').offsetHeight - PAIR_BOTTOM_GAP - SHOT_BORDER;
-  const scale = Math.min(half / Math.max(...present.map(side => side.width)), Math.max(tall, MIN_SHOT_HEIGHT) / Math.max(...present.map(side => side.height)));
-  shots.forEach((node, index) => {
-    const side = sides[index] ?? present[0];
-    node.style.width = side.width * scale + SHOT_BORDER + 'px';
-    if (!sides[index]) node.style.height = side.height * scale + SHOT_BORDER + 'px';
-  });
+  for (let pass = 0; pass < 3 && (pass === 0 || pair.clientWidth !== fittedWidth); pass++) {
+    fittedWidth = pair.clientWidth;
+    const half = (fittedWidth - parseFloat(getComputedStyle(pair).columnGap)) / 2 - SHOT_BORDER;
+    const tall = innerHeight - (pair.getBoundingClientRect().top + scrollY) - caption.offsetHeight - parseFloat(getComputedStyle(caption).marginBottom) - document.querySelector('.bar').offsetHeight - PAIR_BOTTOM_GAP - SHOT_BORDER;
+    const scale = Math.min(half / Math.max(...present.map(side => side.width)), Math.max(tall, MIN_SHOT_HEIGHT) / Math.max(...present.map(side => side.height)));
+    shots.forEach((node, index) => {
+      const side = sides[index] ?? present[0];
+      node.style.width = side.width * scale + SHOT_BORDER + 'px';
+      node.style.height = sides[index] ? '' : side.height * scale + SHOT_BORDER + 'px';
+    });
+  }
   placeBubble();
 }
 

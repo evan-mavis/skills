@@ -1246,7 +1246,7 @@ test('earlier comments start collapsed when every one is fixed and do not render
   });
 }));
 
-const fitHarness = String.raw`<script>
+const fitHarness = String.raw`<style>::-webkit-scrollbar { width: 15px; height: 15px; background: #eee; }</style><script>
 (() => {
   const wait = ms => new Promise(done => setTimeout(done, ms));
   const box = node => node.getBoundingClientRect();
@@ -1274,7 +1274,7 @@ const fitHarness = String.raw`<script>
       if (dots.length) {
         document.querySelector('#pair [data-enlarge="1"]').click();
         const dot = el('lightbox').querySelector('.pin-dot');
-        lightbox = { at: toPixels(dot, el('lightbox').querySelector('img'), sides[1]), width: box(el('lightbox').querySelector('img')).width };
+        lightbox = { at: toPixels(dot, el('lightbox').querySelector('img'), sides[1]), width: box(el('lightbox').querySelector('img')).width, room: el('lightbox').clientWidth - 32 };
         el('lightbox').click();
       }
       result.items[item().variant] = { space: [box(document.querySelector('aside')).right, box(document.body).right], column, head: [box(document.querySelector('.head')).left, box(document.querySelector('.head')).right], comment: [box(el('comment')).left, box(el('comment')).right], figures: [figures[0].left, figures[figures.length - 1].right], shots, limit: innerHeight - box(document.querySelector('.bar')).height, explain: box(el('item-explain')).width, measureCh, dots, lightbox };
@@ -1367,7 +1367,7 @@ test('the column centers beside the sidebar and each pair scales to fill it at 1
           assert.equal(shown.dots.length, 1);
           near(shown.lightbox.at[0], result.pin.x, 1, at + ' lightbox pin x');
           near(shown.lightbox.at[1], result.pin.y, 1, at + ' lightbox pin y');
-          near(shown.lightbox.width, Math.min(1440, Number(width) - 32) - 4, 1, at + ' lightbox width');
+          near(shown.lightbox.width, Math.min(1440, shown.lightbox.room) - 4, 1, at + ' lightbox width');
         }
       }
     }
