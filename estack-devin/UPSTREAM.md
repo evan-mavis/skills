@@ -48,6 +48,7 @@ This file records the pstack snapshot reviewed for Estack and its source adaptat
 - PR titles and branch names follow the bundled personal defaults.
 - `skills/deslop/` is vendored from the source snapshot and runs before commits.
 - Estack preserves the source license and includes the Codex runtime adaptations directly.
+- `skills/why` carries local Airgoods additions in all three variants. Discovery reads the Airgoods context-sources map whenever the checkout is `Airgoods-Inc/airgoods`, even when why runs on its own. The roster examples, source playbook index, and incident-postmortem list Airgoods services first, and `references/sources/` adds `posthog.md`, `render.md`, `vercel.md`, `neon.md`, and `intercom.md`. Upstream `datadog.md` and `databricks.md` stay. Keep these additions when syncing why; they are not drift.
 - Session hooks adapt [Aqua's Codex port](https://github.com/Aqua-123/pstack-for-codex/tree/main/hooks), with Estack activation forms and state isolated by chat and project. `NOTICE-hooks` preserves the source license. Generic Codex subagents continue to use the bundled poteto-agent prompt; no custom agent profile is installed.
 
 ### Reviewed after 0.15.30

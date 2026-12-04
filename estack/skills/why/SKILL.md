@@ -59,7 +59,7 @@ Capture this as seed context (file paths, symbols, commits, PR numbers, linked t
 
 ### Discovery
 
-If Estack selected a project context that links a context-sources map (see [Estack's project table](../estack/SKILL.md#project-context)), read the map first. Use its category column to assign the project's services to investigators, and give a service marked Other its own investigator when it bears on the question. The map records how the project uses each service, not whether it is connected, so still run the discovery below and record missing connectors as gaps.
+If Estack selected a project context that links a context-sources map (see [Estack's project table](../estack/SKILL.md#project-context)), read the map first. When the checkout is `Airgoods-Inc/airgoods` (check `git remote -v`), read the [Airgoods map](../estack/references/projects/airgoods-context-sources.md) even when why runs on its own. Use its category column to assign the project's services to investigators, and give a service marked Other its own investigator when it bears on the question. The map records how the project uses each service, not whether it is connected, so still run the discovery below and record missing connectors as gaps.
 
 Before spawning investigators, list the available MCP and connector tools in this Codex session. Use the available-tools map or tool discovery when present.
 
@@ -104,11 +104,11 @@ Each entry names the category and the kind of "why" it uniquely surfaces. Use it
 
 4. **Real-time team chat investigator** (e.g. Slack, Discord, Microsoft Teams, Mattermost MCP). Best at surfacing *real-time deliberation that never reached a doc*. Especially important when the source control, ticket, and doc paper trail is thin.
 
-5. **Infrastructure observability investigator** (e.g. Datadog, New Relic, Honeycomb, Grafana, Splunk MCP). Infra/runtime view. Best at surfacing *infrastructure and runtime reality that motivated the code*. Strongest when the target reacts to an infra signal (timeouts, retries, rate limits, circuit breakers).
+5. **Infrastructure observability investigator** (e.g. Render, Vercel, Neon, Expo, Resend, Datadog, New Relic, Honeycomb, Grafana, Splunk MCP). Infra/runtime view. Best at surfacing *infrastructure and runtime reality that motivated the code*. Strongest when the target reacts to an infra signal (timeouts, retries, rate limits, circuit breakers).
 
 6. **Error / exception tracking investigator** (e.g. Sentry, Rollbar, Bugsnag, Airbrake MCP). Best at surfacing *the specific exceptions and error trajectories that motivated defensive or corrective code*. Strongest for catch blocks, null guards, type checks, retries, and other defenses.
 
-7. **Product analytics warehouse investigator** (e.g. Databricks, Snowflake, BigQuery, ClickHouse, dbt, Redshift MCP). Product/data view. Best at surfacing *product and data reality that shaped the code*. Strongest for flag-gated code, experiment-driven ships, data migrations, and "where did this number come from" questions.
+7. **Product analytics warehouse investigator** (e.g. PostHog, Databricks, Snowflake, BigQuery, ClickHouse, dbt, Redshift MCP). Product/data view. Best at surfacing *product and data reality that shaped the code*. Strongest for flag-gated code, experiment-driven ships, data migrations, and "where did this number come from" questions.
 
 ### When to skip an investigator
 
@@ -152,5 +152,5 @@ After the Sources Consulted block, if the user's `why` question is a precursor t
 - [`references/epistemics.md`](references/epistemics.md). Confidence tiers and phrasing guide. The synthesizer must follow it.
 - [`references/investigator-prompt.md`](references/investigator-prompt.md). Base prompt template for investigator subagents.
 - [`references/source-playbook.md`](references/source-playbook.md). Index pointing at the category playbooks below.
-- `references/sources/*.md`. One self-contained example playbook per category, plus cross-cutting `incident-postmortem.md`. Give an investigator the single file that matches its category and adapt it to the available MCP.
+- `references/sources/*.md`. Self-contained example playbooks for each category, including the Airgoods services, plus cross-cutting `incident-postmortem.md`. Give an investigator the single file that matches its category and adapt it to the available MCP.
 - [`references/synthesizer-prompt.md`](references/synthesizer-prompt.md). Prompt template for the synthesizer subagent, including the output format.
