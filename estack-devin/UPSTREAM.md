@@ -4,9 +4,9 @@ This file records the pstack snapshot reviewed for Estack and its source adaptat
 
 ## Snapshot
 
-- Version: `0.15.48`
-- Commit: [`41e400932eca14f289e7db717a70455256b6d388`](https://github.com/cursor/plugins/commit/41e400932eca14f289e7db717a70455256b6d388)
-- Retrieved and compared: 2026-11-25
+- Version: `0.15.51`
+- Commit: [`a19705b938adff9da71d626b13e8c7901370f8ef`](https://github.com/cursor/plugins/commit/a19705b938adff9da71d626b13e8c7901370f8ef)
+- Retrieved and compared: 2026-12-05
 - Sources: `pstack/` and `cursor-team-kit/skills/deslop/`
 - Previous reviewed commit: [`eb4db2b55b2b7dec3d9282754cddf0a56bf4ff10`](https://github.com/cursor/plugins/commit/eb4db2b55b2b7dec3d9282754cddf0a56bf4ff10), version `0.15.30`, compared 2026-10-22.
 - Previous reviewed snapshot: `0.15.30` at [`8b3326d99fd4b993cb33a24dad8af03175c642c5`](https://github.com/cursor/plugins/commit/8b3326d99fd4b993cb33a24dad8af03175c642c5), compared 2026-10-23 in PR #11.
@@ -22,6 +22,13 @@ This file records the pstack snapshot reviewed for Estack and its source adaptat
 - Retain the Orchestrate tools, independent verification gates, capture pipeline, and deferred PR packaging. Skip the wholesale Orchestrate replacement, weaker review gates, stack ownership changes, Cursor model configuration, and video-only guidance without an equivalent skill here.
 - Continue to skip the Statechart compiler rewrite. Preserve chart-to-spec and comparison workflows, safe integers, output recovery, and retained TLC evidence. Its qualified-name and SIGKILL fixes target rewrite-only code. Deslop is unchanged.
 - Previous package snapshot was `9580c23696ac8d7abed0c166f2f9918800afb819`, version `0.15.32`, compared 2026-10-24. The separate run history reviewed `519d36aa98955bf680db01bcde5fdfba686dc901` without package edits on 2026-10-27.
+
+### Reviewed through 0.15.51
+
+- Adopt No prose as an explicit-only skill and add it to the help table. It inventories agent-facing docs, rules, and skills, replaces enforceable claims with code, types, lints, or tests, and prunes surviving prose by blinded ablation. Adapt the inventory to host-neutral rule and skill locations, transcript audits to accessible history, and judging to the Eval playbook's independent judge. Each host keeps its native invocation metadata.
+- Adopt the Eval playbook controls: change-scaled sizing, preregistration, paired and negative controls, ablation, deterministic checks before judging, swapped-order pairwise judging with a verbosity check, baseline piloting, repeat trials, adherence and contamination audits, intention-to-treat totals, and blinded pairs for human-read output. Keep each host's model inheritance, cross-family reporting, and transcript access rules instead of the upstream Cursor paths and fixed model names.
+- Skip the Reframe recipe, README row, and guide changes. Estack has no recipes reference or guide, and the help table covers discovery. Skip 0.15.49 Lean Statechart and 0.15.50 Statechart prose, which target the upstream compiler and Pele renderer Estack does not use. Deslop is unchanged.
+- Previous reviewed snapshot: `0.15.48` at `41e400932eca14f289e7db717a70455256b6d388`.
 
 ### Reviewed through 0.15.48
 
