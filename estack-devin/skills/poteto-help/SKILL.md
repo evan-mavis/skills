@@ -45,6 +45,7 @@ Use poteto-mode for substantive work. Name an individual skill when the user wan
 | Capture visual proof or record a guided walkthrough | Devin's native screenshots and videos, following [Record a demo](../poteto-mode/references/video-recording.md) |
 | Vet a measured performance number | [Benchmark checklist](../benchmark-checklist/SKILL.md) |
 | Prevent repeated agent mistakes | [Correct](../correct/SKILL.md) |
+| Audit agent-facing prose, replace enforceable rules with checks, and prune the rest by blinded ablation | [No prose](../no-prose/SKILL.md) |
 
 For other goals, inspect sibling skills' frontmatter and route by their descriptions. Use [Create verification skill](../create-verification-skill/SKILL.md) when the project lacks a way to drive the real app. For project requirements, use [Estack's project table](../estack/SKILL.md#project-context) and read the matching context. Estack always continues through poteto-mode, its selected playbook, and applicable principles.
 

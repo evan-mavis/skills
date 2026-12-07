@@ -1,0 +1,6 @@
+interface:
+  display_name: "No Prose"
+  short_description: "Replace agent-facing prose with checks and prune the rest"
+  default_prompt: "Use $no-prose to audit agent-facing docs, rules, and skills in this repository, encode enforceable rules as checks, and prune the rest by blinded ablation."
+policy:
+  allow_implicit_invocation: false
