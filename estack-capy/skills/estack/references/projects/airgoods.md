@@ -16,6 +16,18 @@ For verification and PR work, reuse the configured checkout's environment and st
 
 The selected verifier owns the surface, feature recipe, synthetic fixtures, pass predicates, required evidence, and app cleanup. When video is required, the catalog-resolved capture skill owns recording, rendering, and artifact mechanics. Keep the repository guides agent-agnostic. Read it before editing. Pass this context and the affected verifier pointers to delegates. Preserve mandatory live proof and independent review gates when tools are unavailable; report the blocker.
 
+## Draft PRs and CI budget
+
+This is Evan's default for every Airgoods PR. GitHub Actions minutes are budgeted, and one full CI run costs about 104 runner-minutes. Drafts skip CI and Tinybird CI.
+
+- Open every Airgoods PR as a draft with `pr_create` and `draft: true`.
+- Never open a non-draft PR or mark a PR ready for review without Evan's explicit approval for that PR. Ask with one `request_decision` card per PR.
+- Use native GitHub stacks only as drafts. Restacks are free only while every PR in the stack is a draft. To deliver a stack, merge it into one integration branch off `development`, then ask approval to open one consolidated PR for review. An independent fix still gets its own small draft PR.
+- Verify locally, not in CI. A cloud agent runs `pnpm ci:local` or the affected checks when it judges them necessary. A device agent, working in a folder on Evan's MacBook, runs only the affected package checks, never the full suite.
+- After approval, batch review fixes into one push per review round. Never rerun CI only to recheck.
+
+Before approval, local proof replaces the CI-green handoff in [Personal defaults](../personal-defaults.md#pull-requests) and the playbooks' ready-PR steps.
+
 ## iOS simulator work
 
 Capture native `apps/mobile` screens in a Devin session by default. Fall back to Evan's MacBook iOS Simulator only when Devin is unavailable or the session fails. Either way, run iPhone 16 on the universal iOS 26.5 runtime with the x86_64 dev client under Rosetta. The ML Kit pods exclude arm64 simulators, so a plain arm64 or x86_64 boot shows a black screen.

@@ -16,7 +16,7 @@ Three rules carry the rest.
 
 #### Roles and placement
 
-Use GitHub native PR stacks. Record the repository and native stack number in standing orders. The assigned stacker owns membership and restacks through GitHub or `gh stack`. Refresh with `orch frontier set --repo <repo-dir> --stack <stack-number>`. Missing access or native metadata blocks refresh. Never infer membership or order from drifting PR base refs.
+Use GitHub native PR stacks. Record the repository and native stack number in standing orders. The assigned stacker owns membership and restacks through GitHub or `gh stack`. Refresh with `orch frontier set --repo <repo-dir> --stack <stack-number>`. Missing access or native metadata blocks refresh. Never infer membership or order from drifting PR base refs. For Airgoods, native stacks stay draft, restacks are free only while draft, and delivery is one consolidated PR, per the [draft-first default](../../estack/references/projects/airgoods.md#draft-prs-and-ci-budget).
 
 - **Coordinator (this chat).** Frame the work, write scoped briefs, collect reports, and own decisions. Use `tools.subagent.create` and `tools.subagent.start` to dispatch, `tools.subagent.get` or `tools.subagent.list` for status, and `message_agent` for communication. Use `tools.subagent.stop` to stop workers and verify their state before assigning replacement writers. State reads and writes go through `scripts/orch/orch.ts`; the CLI does not spawn or wake workers.
 - **Sub-coordinator.** Use one per track only when needed. It owns its track, briefs its workers and independent verifiers, and reports aggregates at wave boundaries. Respect Capy capacity and keep depth to coordinator, track, worker.

@@ -59,7 +59,7 @@ Several features may run at once, each with its own delivery issue, branch, and 
 
 #### Own CI at acceptance
 
-Only the acceptance specialist monitors CI during delivery. It owns getting the PR's CI green through the ship call and records CI status on the delivery issue. Other specialists do not poll, wait on, or babysit CI. They verify their supplied head, record local proof and findings, and hand off. CI does not delay the handoff to design review, engineering review, or acceptance verification.
+Only the acceptance specialist monitors CI during delivery. It owns getting the PR's CI green through the ship call and records CI status on the delivery issue. Other specialists do not poll, wait on, or babysit CI. They verify their supplied head, record local proof and findings, and hand off. CI does not delay the handoff to design review, engineering review, or acceptance verification. For Airgoods, CI runs only after Evan approves the PR ready; before that, verify locally and never rerun CI to recheck, per the [draft-first default](../../estack/references/projects/airgoods.md#draft-prs-and-ci-budget).
 
 PR callbacks normally reach the thread that opened the PR. The acceptance specialist reads the current `capy.subscribe` signature and subscribes from its own thread with `source: { type: "pull", repository: "owner/repo", number: <PR number> }`. Inspect current-head checks on each relevant wake. Fix a failed check on the fix branch, then recheck the new head and affected gates. If subscriptions are unavailable, record the monitoring gap on the issue. Confirm fully green CI on the final head before the ship call. Cancel the subscription when delivery ends.
 
