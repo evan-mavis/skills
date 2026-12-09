@@ -16,6 +16,18 @@ For verification and PR work, reuse the configured checkout's environment and st
 
 The selected verifier owns the surface, feature recipe, synthetic fixtures, pass predicates, evidence path, recording, and cleanup. Read it before editing. Pass this context and the affected verifier pointers to delegates. Preserve mandatory live proof and independent review gates when tools are unavailable; report the blocker.
 
+## Draft PRs and CI budget
+
+This is Evan's default for every Airgoods PR. GitHub Actions minutes are budgeted, and one full CI run costs about 104 runner-minutes. Drafts skip CI and Tinybird CI. This overrides Opening a PR's ready-by-default rule for Airgoods.
+
+- Open every Airgoods PR as a draft with `gh pr create --draft`, the built-in PR tool's draft option, or the resolved forge's draft equivalent.
+- Never open a non-draft PR or mark a PR ready for review without Evan's explicit approval for that PR. Ask Evan in the Devin chat, name the PR, and wait for his okay. Approval for one PR does not cover another.
+- Use native GitHub stacks only as drafts. Restacks are free only while every PR in the stack is a draft. To deliver a stack, merge it into one integration branch off `development`, then ask approval to open one consolidated PR for review. An independent fix still gets its own small draft PR.
+- Verify locally, not in CI. A cloud session runs `pnpm ci:local` or the affected checks when it judges them necessary. A session on Evan's MacBook runs only the affected package checks, never the full suite.
+- After approval, batch review fixes into one push per review round. Never rerun CI only to recheck.
+
+Before approval, local proof replaces the CI-green handoff in [Personal defaults](../personal-defaults.md#pull-requests).
+
 ## iOS simulator work
 
 When running Airgoods work on a Devin macOS session, follow the Mobile verification steps in the repository's own verify skill in that session. Use its simulator for the requested work and return evidence to the caller. Do not start another Devin session for simulator work.
