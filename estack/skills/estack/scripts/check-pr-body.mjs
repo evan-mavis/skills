@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const SECTIONS = ['At a glance', 'Summary', 'Evidence', 'Follow-ups'];
+const SECTIONS = ['Links', 'Summary', 'Risk', 'Evidence', 'Follow-ups'];
 const DIAGRAM_SUBSECTION = 'How it works';
 const RISK_LINE = /^(🟢 Low|🟡 Medium|🔴 High)\b/u;
 const PREFIXES = ['feat', 'fix', 'tech', 'refactor', 'maintenance'];
@@ -47,11 +47,8 @@ function countSentences(text) {
   return prose.split(/(?<=[.!?])["')\]]*(?:\s+|$)|\n/).filter(part => /[\p{L}\p{N}]/u.test(part)).length;
 }
 
-function checkAtAGlance(content, errors) {
-  const [first = '', ...rest] = content.split('\n').map(line => line.trim()).filter(Boolean);
-  const hasRisk = RISK_LINE.test(first);
-  if (!hasRisk) errors.push('At a glance must start with the Risk line: 🟢 Low, 🟡 Medium, or 🔴 High, then why');
-  checkLinks(/^(?:Linear|Slack|Capy):/.test(first) ? [first, ...rest] : rest, errors);
+function nonBlankLines(content) {
+  return content.split('\n').map(line => line.trim()).filter(Boolean);
 }
 
 function checkDiagram(evidence, errors) {
@@ -93,10 +90,10 @@ export function checkPrBody(raw) {
 
   const found = sections(body);
   const firstContent = body.split('\n').findIndex(line => line.trim());
-  const glance = found.find(section => section.name === 'At a glance');
-  if (!glance) errors.push('At a glance section is missing');
-  else if (glance.start !== firstContent) errors.push('At a glance section must come first');
-  else checkAtAGlance(glance.content, errors);
+  const links = found.find(section => section.name === 'Links');
+  if (!links) errors.push('Links section is missing');
+  else if (links.start !== firstContent) errors.push('Links section must come first');
+  else checkLinks(nonBlankLines(links.content), errors);
 
   for (const name of SECTIONS.slice(1)) {
     const section = found.find(candidate => candidate.name === name);
@@ -114,6 +111,11 @@ export function checkPrBody(raw) {
   if (summary) {
     const count = countSentences(summary.content);
     if (count > 5) errors.push(`Summary has ${count} sentences; the limit is 5`);
+  }
+
+  const risk = found.find(section => section.name === 'Risk');
+  if (risk && !RISK_LINE.test(nonBlankLines(risk.content)[0] ?? '')) {
+    errors.push('Risk must start with 🟢 Low, 🟡 Medium, or 🔴 High, then why');
   }
 
   const evidence = found.find(section => section.name === 'Evidence');

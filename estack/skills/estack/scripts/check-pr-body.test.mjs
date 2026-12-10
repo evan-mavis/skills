@@ -30,16 +30,13 @@ test('the CLI reads a file or stdin and sets the exit code', () => {
 
 const withDiagram = (body, content) => body.replace(/### How it works\n\n[\s\S]*?\n\n(?=## Follow-ups)/, `### How it works\n\n${content}\n\n`);
 
-test('At a glance missing', () => errorsFor(example.replace(/## At a glance[\s\S]*?(?=## Summary)/, ''), /At a glance section is missing/));
-test('At a glance not first', () => {
-  errorsFor(`Intro line.\n\n${example}`, /At a glance section must come first/);
+const risk = example.match(/## Risk\n\n.*\n\n/)[0];
+
+test('Links missing', () => errorsFor(example.replace(/## Links[\s\S]*?(?=## Summary)/, ''), /Links section is missing/));
+test('Links not first', () => {
+  errorsFor(`Intro line.\n\n${example}`, /Links section must come first/);
   const summary = example.match(/## Summary\n\n.*\n\n/)[0];
-  errorsFor(summary + example.replace(summary, ''), /At a glance section must come first/);
-});
-test('Risk line without a level emoji', () => errorsFor(example.replace('🟡 Medium.', 'Medium.'), /At a glance must start with the Risk line/));
-test('Risk line after the links', () => {
-  const risk = example.match(/🟡 Medium\..*\n\n/)[0];
-  errorsFor(example.replace(risk, '').replace(/(Capy: .*\n)/, `$1\n${risk.trim()}\n`), /At a glance must start with the Risk line/);
+  errorsFor(summary + example.replace(summary, ''), /Links section must come first/);
 });
 test('Links pass without blank lines between them', () => {
   assert.deepEqual(checkPrBody(example.replace(/\n\n(?=(?:Linear|Slack|Capy):)/g, '\n')), []);
@@ -47,14 +44,22 @@ test('Links pass without blank lines between them', () => {
 test('Links lines out of order', () => errorsFor(example.replace(/(Slack: .*)\n\n(Capy: .*)/, '$2\n\n$1'), /three lines labeled Linear, Slack, Capy/));
 test('Links line dropped instead of none', () => errorsFor(example.replace(/Capy: none\n/, ''), /three lines labeled/));
 test('Linear line without hyperlinked issue name', () => errorsFor(example.replace(/Linear: .*/, 'Linear: AIR-123'), /Linear must be/));
-test('old separate Links and Risk sections', () => {
-  const old = example.replace(/(🟡 Medium\..*)\n\n([\s\S]*?)\n\n## Summary/, '$2\n\n## Risk\n\n$1\n\n## Summary').replace('## At a glance', '## Links');
-  errorsFor(old, /At a glance section is missing/);
-  errorsFor(old, /Unknown section "## Risk"/);
+test('Risk missing', () => errorsFor(example.replace(risk, ''), /Risk section is missing/));
+test('Risk without a level emoji', () => errorsFor(example.replace('🟡 Medium.', 'Medium.'), /Risk must start with 🟢 Low, 🟡 Medium, or 🔴 High/));
+test('Risk out of order', () => {
+  const moved = example.replace(risk, '').replace(/## Follow-ups\n\n.*\n\n/, match => `${match}${risk}`);
+  errorsFor(moved, /out of order/);
+  errorsFor(example.replace(risk, '').replace('## Summary', `${risk}## Summary`), /out of order/);
+});
+test('old At a glance section', () => {
+  const old = example.replace(risk, '').replace(/## Links\n\n/, `## At a glance\n\n${risk.replace('## Risk\n\n', '')}`);
+  errorsFor(old, /Unknown section "## At a glance"/);
+  errorsFor(old, /Links section is missing/);
+  errorsFor(old, /Risk section is missing/);
 });
 test('Summary over five sentences', () => errorsFor(example.replace('nothing else about pricing changes.', 'one. two. three. four.'), /Summary has 6 sentences/));
 test('Summary counts e.g., decimals, and code without splitting', () => {
-  const body = example.replace(/## Summary\n\n[\s\S]*?\n\n## Evidence/, '## Summary\n\none, e.g. a promo, costs 9.50 in `a.b`. two. three. four. five.\n\n## Evidence');
+  const body = example.replace(/## Summary\n\n[\s\S]*?\n\n## Risk/, '## Summary\n\none, e.g. a promo, costs 9.50 in `a.b`. two. three. four. five.\n\n## Risk');
   assert.deepEqual(checkPrBody(body), []);
 });
 test('Evidence missing', () => errorsFor(example.replace('## Evidence', '## Proof'), /Evidence section is missing/));
