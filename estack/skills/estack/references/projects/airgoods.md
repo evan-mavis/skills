@@ -28,6 +28,10 @@ This is Evan's default for every Airgoods PR. GitHub Actions minutes are budgete
 
 Before approval, local proof replaces the CI-green handoff in [Personal defaults](../personal-defaults.md#pull-requests).
 
+## PR titles, branches, and descriptions
+
+For Evan's Airgoods PRs, the [PR template](../pr-template.md) replaces the repository's `.github/pull_request_template.md`, its `Feat:` title casing, and its `feat`, `fix`, and `chore` branch types. Use titles like `fix: correct checkout total (AIR-123)` and branches like `fix/air-123-checkout-total`. Record the verification that the repository's AGENTS.md requires (commands, scope, tested tree, outcome, and hosted or blocked checks) in the template's Verification block. Every other repository rule still applies.
+
 ## iOS simulator work
 
 When Airgoods work needs an iOS Simulator, use one Devin Cloud macOS session by default from Codex desktop or Codex Cloud. Read the Mobile verification steps in the repository's own verify skill before dispatching. The Codex chat owns scope, review, and integration.

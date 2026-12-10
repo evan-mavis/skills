@@ -45,6 +45,6 @@ Decode the whole MP4. Review the opening, every click and route change, scrolls,
 
 Keep export rate distinct from acquisition cadence. The compositor exports at 60fps. Repeated static images do not measure capture fps, and unavailable acquisition timestamps remain unknown. Use continuously animated source evidence for any cadence claim.
 
-Deliver the polished video and link raw evidence only through an authorized artifact flow. In Codex, use the current Library skill for native attachments. Preserve failed evidence and its status. Do not publish or send artifacts externally without authorization.
+Deliver the polished video and link raw evidence only through an authorized artifact flow. In Codex, use the current Library skill for native attachments. Preserve failed evidence and its status. Do not publish or send artifacts externally without authorization. Published PR media goes in the Evidence section of Estack's [PR template](../estack/references/pr-template.md).
 
 Run the bundled [fixture validation](scripts/validate_fixture.py) and tests after changing this tool. See [dependencies and asset rights](references/licenses.md). Ordinary browser controls and nonvisual verification remain available to the calling playbook.

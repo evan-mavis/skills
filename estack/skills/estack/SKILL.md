@@ -39,6 +39,8 @@ This plugin runs in Codex.
 
 Bundled hooks remember explicit Estack or poteto-mode activation for the current chat and project. Say `disable $estack` or `disable $poteto-mode` to clear it. Hooks require runtime support and trust through Codex's `/hooks` interface. Without evidence that the current session's hook ran, apply the selected skill for this turn and do not claim persistence.
 
+Write every PR title, branch, and body with the [PR template](references/pr-template.md) and check it with its script before opening or editing the PR.
+
 Write ordinary responses in lowercase, clear, warm prose. Preserve case-sensitive technical text and exact required report prefixes. For rewriting text in Evan's voice, use [reword](../reword/SKILL.md).
 
 Resolve bundled skills through the current skill catalog when their workflow applies. With a skill-resource reader, select the target skill and use its returned resource identifier; do not pass a sibling filesystem path as a resource of this entry skill. With filesystem tools, sibling paths are relative to the containing file. Preserve their supporting references and scripts. Report missing capabilities without claiming the workflow completed.
