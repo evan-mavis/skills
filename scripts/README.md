@@ -4,9 +4,7 @@ Run these checks from the repository root with Bun, Node.js, and Java 11 or late
 
 ```sh
 bun scripts/check-estack.mjs
-bun scripts/check-estack.mjs devin
 bun test scripts/*.test.ts
-node --test scripts/ui-review.test.mjs
 bun scripts/check-estack-loader.mjs
 git diff --check
 ```
@@ -17,7 +15,7 @@ user configuration, or plugin caches. This uses Codex's documented
 [configuration and state location](https://learn.chatgpt.com/docs/config-file/config-advanced#config-and-state-locations).
 It checks skill discovery without installing Estack or making a model request.
 
-For each variant, work in `<variant>/skills/poteto-mode/scripts` and run:
+Work in `estack/skills/poteto-mode/scripts` and run:
 
 ```sh
 bun install --frozen-lockfile --ignore-scripts
@@ -27,8 +25,7 @@ bun run typecheck
 
 Set `TLA2TOOLS` to a verified `tla2tools.jar` from the official
 [TLA+ releases](https://github.com/tlaplus/tlaplus/releases). Run
-`node --test <variant>/skills/statechart/scripts/test/statechart.test.mjs` for each
-variant. The CI workflow pins TLC 1.7.4 and verifies its SHA-256 before running it.
+`node --test estack/skills/statechart/scripts/test/statechart.test.mjs`. The CI workflow pins TLC 1.7.4 and verifies its SHA-256 before running it.
 The suite reports missing TLC and unsupported PID-namespace tests as skips.
 A run without TLC does not validate the model-checking paths.
 

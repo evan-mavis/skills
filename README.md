@@ -2,7 +2,7 @@
 
 these are the skills i use to get work done with agents :)
 
-built on lauren tan's [pstack](https://github.com/cursor/plugins/tree/main/pstack), with my personal defaults and airgoods workflows. estack has separate editable packages for codex, devin, and capy.
+built on lauren tan's [pstack](https://github.com/cursor/plugins/tree/main/pstack), with my personal defaults and airgoods workflows. estack is an editable codex package. capy skills live in my capy drive, mirrored nightly to [capy-drive/](capy-drive/).
 
 ## install codex
 
@@ -13,25 +13,9 @@ codex plugin marketplace add evan-mavis/skills --ref main
 codex plugin add estack@evan-skills
 ```
 
-## install devin
-
-from this checkout:
-
-```sh
-devin plugins install --local ./estack-devin
-```
-
-after the variant is pushed to github:
-
-```sh
-devin plugins install evan-mavis/skills#estack-devin
-```
-
-see [the devin readme](estack-devin/README.md) for activation and runtime limits.
-
 ## install capy
 
-see [the capy readme](estack-capy/README.md) for plugin, Drive, and repository skill installation, activation, and runtime limits.
+capy skills live in my capy drive (`user-evan-mavis/skills`), which capy loads directly. [capy-drive/](capy-drive/) is a read-only nightly mirror; to restore, copy its folders into a drive's `skills/` or a repo's `.agents/skills/`.
 
 ## routing
 
@@ -39,11 +23,11 @@ invoke or pin Estack using your tool's native syntax. it reads personal defaults
 
 project context lives in [estack's references](estack/skills/estack/references/projects/). Airgoods is matched by repository identity, including worktrees and explicitly targeted PRs. other repositories use the generic workflow. add another project's context and a row in each variant's Estack project table to extend routing. project context is a reference, not another skill to invoke.
 
-Codex uses [capture](estack/skills/capture/SKILL.md) for visual evidence. installing the package does not install its [runtime dependencies](estack/skills/capture/references/runtime.md). Capy uses its [capture adaptation](estack-capy/skills/capture/SKILL.md) for video, with native recording and same-take finishing. image-only UI review stays on its screenshot workflow. Devin uses its native screenshots and guided videos through [Record a demo](estack-devin/skills/poteto-mode/references/video-recording.md). keep original evidence, provenance, and nonvisual checks.
+Codex uses [capture](estack/skills/capture/SKILL.md) for visual evidence. installing the package does not install its [runtime dependencies](estack/skills/capture/references/runtime.md). keep original evidence, provenance, and nonvisual checks.
 
 ## skill tree
 
-skills live directly under `skills/`, with no separate `personal/` or `airgoods/` skill directories. personal defaults and airgoods project context live in the nested references shown below. the variants share these skill names except `capture`, which Devin replaces with its native recording flow. tools and runtime instructions differ by platform. other supporting files are omitted.
+skills live directly under `skills/`, with no separate `personal/` or `airgoods/` skill directories. personal defaults and airgoods project context live in the nested references shown below. other supporting files are omitted.
 
 ```text
 estack/
@@ -118,14 +102,13 @@ estack/
 ## what's here
 
 - [estack/](estack/) is the editable codex plugin, including shared workflows, my defaults, planning, and airgoods skills.
-- [estack-devin/](estack-devin/) is the editable devin plugin, also named `estack`.
-- [deprecated/](deprecated/) has archived workflows.
+- [capy-drive/](capy-drive/) is a one-way nightly mirror of my capy drive skills. don't edit it here.
+- [deprecated/](deprecated/) has archived workflows, including the former devin plugin in [deprecated/estack-devin/](deprecated/estack-devin/).
 
-keep shared changes in sync across both plugins according to [AGENTS.md](AGENTS.md). there are no generated packages, override layers, or shared symlinks.
+follow [AGENTS.md](AGENTS.md) when editing `estack/`. there are no generated packages, override layers, or shared symlinks.
 
 ```sh
 bun scripts/check-estack.mjs
-bun scripts/check-estack.mjs devin
 ```
 
-`scripts/install.sh` is the legacy shared-skill installer. it exposes codex skills through `.agents/skills`, which other tools can also discover. use native plugin installation for these variants. existing global links may need removal to avoid loading both versions.
+`scripts/install.sh` is the legacy shared-skill installer. it exposes codex skills through `.agents/skills`, which other tools can also discover. use native plugin installation for the codex plugin. existing global links may need removal to avoid loading both versions.

@@ -1,0 +1,27 @@
+# estack for devin
+
+Evan's pstack workflows and Airgoods skills, archived in `deprecated/estack-devin/`. This package is deprecated and no longer kept in sync with the Codex variant or validated by CI.
+
+Install from this checkout:
+
+```sh
+devin plugins install --local ./deprecated/estack-devin
+```
+
+After the files are pushed to the repository, install the remote package:
+
+```sh
+devin plugins install evan-mavis/skills#deprecated/estack-devin
+```
+
+Start a task with `/estack:estack` or `/estack:poteto-mode`, the goal, and a check that can pass or fail. Individual skills use `/estack:<skill>`. Invocation triggers live in skill frontmatter. Bundled hooks remember explicit activation for the current session and project, remind the agent on later prompts, and restore the reminder after resume or compaction. Say `disable /estack:estack` or `disable /estack:poteto-mode` to clear activation. Check `/hooks` and a current receipt before claiming persistence. Devin currently documents plugin hooks for CLI and Desktop; cloud execution is unverified. Without hook evidence, invoke the skill for each task.
+
+Hooks require Node.js. State and receipts live under `${XDG_STATE_HOME:-~/.local/state}/estack-devin/poteto-mode/`, keyed by hashed session and project identities. They contain activation and timestamps, never prompt text. Inactive state expires after 30 days. Hooks add reminders without granting authority or blocking actions. `hooks/scripts/poteto-mode-state.mjs` is the editable source.
+
+The package includes the same `assets/maul-mandalorian-avatar.png` as Codex and sets it through the manifest's `logo` field.
+
+Devin CLI and Desktop load the bundled custom agent profiles. Cloud sessions currently do not. Workflows default to `subagent_general` with the bundled role prompt to inherit the parent model. Custom profiles use Devin's model router unless pinned. Background delegates can use only pre-approved tools; nested delegation needs an available custom profile with a documented `max-nesting` limit. Missing delegation leaves required independent-review gates incomplete.
+
+History skills use accessible task history or scoped transcript exports and report gaps. No local transcript schema or scheduler is assumed. Long runs continue in the active session unless an authorized scheduler is actually exposed. Browser verification uses the active session's browser tools. Visual evidence uses Devin's native screenshots and guided videos through [Record a demo](skills/poteto-mode/references/video-recording.md). This package omits `/capture` and its recorder dependencies. Preserve original files and hashes when available, or native attachment references when export is unavailable. Installing this plugin does not provision app services, browser tools, or credentials.
+
+Local folder installs are linked to this source and load edits in the next session. Remote installs refresh with `devin plugins update skills#estack`. See the official [plugin guide](https://docs.devin.ai/cli/extensibility/plugins/overview), [subagent guide](https://docs.devin.ai/cli/subagents), and [skill format](https://docs.devin.ai/cli/extensibility/skills/creating-skills). Repository edits and publication remain separate.

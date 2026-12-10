@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const read = (variant: string, file: string) => readFileSync(new URL(`../${variant}/skills/${file}`, import.meta.url), 'utf8');
 const map = 'estack/references/projects/airgoods-context-sources.md';
 
-for (const variant of ['estack', 'estack-devin', 'estack-capy']) {
+for (const variant of ['estack']) {
   test(`${variant} routes context gathering through one project sources map`, () => {
     expect(read(variant, 'estack/SKILL.md')).toMatch(/^## Gather context$/m);
     expect(read(variant, 'estack/references/projects/airgoods.md')).toContain('](airgoods-context-sources.md)');

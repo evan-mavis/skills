@@ -1,34 +1,26 @@
 # Agent instructions
 
-Estack has two directly editable variants: `estack/` for Codex and
-`estack-devin/` for Devin. The Devin plugin is named `estack`; its
-directory keeps the `estack-devin` name because `estack/` is the Codex
-variant.
-Edit their files directly. There are no generated variants or overrides.
-
-## Keep variants in sync
-
-- When changing a skill or supporting file in any variant, read the corresponding files in the other variant. Keep matching skill names and relative paths where the platforms support them.
-- Apply shared workflow changes to both in the same task. Adapt tool instructions to each platform and preserve workflow safeguards.
-- For platform-specific changes, check whether the other variant needs an equivalent fix. Preserve intentional differences in tools, metadata, agents, hooks, and session access.
-- Adding, renaming, or removing a shared skill requires the same change in both. Keep supporting files with their skill.
-- Before finishing, validate all affected variants and report what changed in each, or why a variant needed no change. Never edit installed plugin caches.
+Estack has one directly editable package: `estack/` for Codex. The former
+Devin variant is archived in `deprecated/estack-devin/` and is no longer kept in
+sync or validated. Capy skills live in Evan's Capy Drive; `capy-drive/` is a
+one-way nightly mirror of them, so never edit it here.
+Edit `estack/` files directly. There are no generated variants or overrides.
 
 ## Edit skills
 
 - Read the target skill and relevant references first. Make surgical, minimal, concise edits. Preserve pstack's intent, workflow, and safeguards. Avoid unrelated rewrites.
 - Match the language, tone, and structure of neighboring skills. Use plain, concise instructions. Cut filler and repeated guidance; add only what the task needs.
-- Use `/unslop` when writing new skills or changing prose. Read the target variant's `skills/unslop/SKILL.md` and apply it.
+- Use `/unslop` when writing new skills or changing prose. Read `estack/skills/unslop/SKILL.md` and apply it.
 - For project-specific skills, state the scope in both the description and opening instructions: "Use only for work in <owner/repo> or when the user explicitly targets <project>. Otherwise, do not use this skill." Use the actual repository identity and project name.
 - Preserve valid skill frontmatter and working links. Keep supporting files with their skill. Leave `deprecated/` alone unless requested.
-- Check `git status --short` before editing. Run `bun scripts/check-estack.mjs`, `bun scripts/check-estack.mjs devin`, the narrowest relevant tests, and `git diff --check`. For shell edits, run `bash -n`.
+- Check `git status --short` before editing. Run `bun scripts/check-estack.mjs`, the narrowest relevant tests, and `git diff --check`. For shell edits, run `bash -n`.
 - Never commit credentials, host files, dependencies, or logs. Never weaken checks to make them pass.
 
 ## Release and update
 
 Repository edits and plugin publication are separate. Publish only when the task includes a plugin update or release.
 
-1. Bump the version of each package included in the release. For Codex, update both `estack/plugin.json` and `estack/.codex-plugin/plugin.json`. For Devin, update `estack-devin/.devin-plugin/plugin.json`. Preserve plugin identity, permissions, and metadata.
+1. Bump the version of each package included in the release. For Codex, update both `estack/plugin.json` and `estack/.codex-plugin/plugin.json`. Preserve plugin identity, permissions, and metadata.
 2. Validate, commit, and push. Use a lowercase subject beginning with `feat:`, `fix:`, `tech:`, `refactor:`, or `maintenance:`.
 3. If installed through the Git marketplace, pushing to `main` updates its source. Refresh that installation with:
 
