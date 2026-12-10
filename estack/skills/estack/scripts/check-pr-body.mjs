@@ -10,6 +10,7 @@ const RISK_LINE = /^(🟢 Low|🟡 Medium|🔴 High)\b/u;
 const PREFIXES = ['feat', 'fix', 'tech', 'refactor', 'maintenance'];
 const SQL_FENCE = /^\s*(```|~~~)\s*(sql|psql|pgsql|plpgsql|postgres|postgresql|mysql|sqlite)\b/im;
 const ABBREVIATIONS = /\b(e\.g|i\.e|etc|vs|approx|incl)\./gi;
+const CAPY_BADGE = /\n*<!-- capy-badge:start -->\n<a href="https:\/\/capy\.ai\/thread\/jam_[0-9A-Z]{26}"><picture><source media="\(prefers-color-scheme: dark\)" srcset="https:\/\/capy\.ai\/badge\/([a-z]+)-dark\.svg"><source media="\(prefers-color-scheme: light\)" srcset="https:\/\/capy\.ai\/badge\/\1-light\.svg"><img alt="Open in Capy" src="https:\/\/capy\.ai\/badge\/\1-light\.svg"><\/picture><\/a>\n<!-- capy-badge:end -->\s*$/;
 
 function stripFences(text) {
   return text.replace(/^\s*(```|~~~)[^\n]*\n[\s\S]*?^\s*\1\s*$/gm, '');
@@ -84,7 +85,7 @@ function checkLinks(lines, errors) {
 }
 
 export function checkPrBody(raw) {
-  const body = raw.replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '');
+  const body = raw.replace(/\r\n?/g, '\n').replace(CAPY_BADGE, '\n').replace(/<!--[\s\S]*?-->/g, '');
   const errors = [];
   if (SQL_FENCE.test(body)) errors.push('Body contains a SQL code block; SQL belongs on the issue, never in the PR');
 

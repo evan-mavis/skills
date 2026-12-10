@@ -27,6 +27,8 @@ Six parts, in this order. Never drop one; write "none" where a part has nothing.
 5. **Follow-ups.** A short list, or `none`. Staff Eng findings that Lead Eng did not fix go here.
 6. **Verification.** A closed `<details>` block at the bottom with the summary `Verification`. Record the tested tree (commit SHA) and comparison base, each check run with its scope and pass or fail, each blocked check with its exact reason, and hosted checks still pending. QA Lead's flow results go here too.
 
+Capy's `tools.pr.create` appends an "Open in Capy" badge (`<!-- capy-badge:start -->` to `<!-- capy-badge:end -->`) after Verification; the check allows that one badge there and nothing else.
+
 Check the body, title, and branch before you open the PR, and the body again after every later edit, including edits by another stage. Run the copy next to the skill you follow: `scripts/check-pr-body.mjs` in estack, `references/check-pr-body.mjs` in airgoods-mode.
 
 ```bash

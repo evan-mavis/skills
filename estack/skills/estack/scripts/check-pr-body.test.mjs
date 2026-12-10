@@ -87,6 +87,20 @@ test('Verification missing', () => errorsFor(example.replace(/<details>[\s\S]*<\
 test('Verification not in details', () => errorsFor(example.replace(/<details>\n<summary>Verification<\/summary>([\s\S]*)<\/details>/, '## Verification\n$1'), /Verification/));
 test('Verification details left open', () => errorsFor(example.replace('<details>', '<details open>'), /must be closed/));
 test('Verification not at the bottom', () => errorsFor(`${example}\n\nmore text`, /at the very bottom/));
+
+const capyBadge = '<!-- capy-badge:start -->\n<a href="https://capy.ai/thread/jam_01M98MYEGZSWKFQV31GJQ4ZQQY"><picture><source media="(prefers-color-scheme: dark)" srcset="https://capy.ai/badge/accent-dark.svg"><source media="(prefers-color-scheme: light)" srcset="https://capy.ai/badge/accent-light.svg"><img alt="Open in Capy" src="https://capy.ai/badge/accent-light.svg"></picture></a>\n<!-- capy-badge:end -->';
+
+test('Capy badge after Verification passes', () => {
+  assert.deepEqual(checkPrBody(`${example}\n\n${capyBadge}\n`), []);
+  assert.deepEqual(checkPrBody(`${example}\r\n\r\n${capyBadge.replace(/\n/g, '\r\n')}`), []);
+});
+test('other content after Verification still fails', () => {
+  errorsFor(`${example}\n\n${capyBadge}\n\nmore text`, /at the very bottom/);
+  errorsFor(`${example}\n\nmore text\n\n${capyBadge}`, /at the very bottom/);
+  errorsFor(`${example}\n\n${capyBadge.replace('Open in Capy', 'Open elsewhere')}`, /at the very bottom/);
+  errorsFor(`${example}\n\n${capyBadge.replace('https://capy.ai/thread/', 'https://example.com/thread/')}`, /at the very bottom/);
+  errorsFor(`${example}\n\n${capyBadge}\n\n${capyBadge}`, /at the very bottom/);
+});
 test('SQL code block', () => errorsFor(example.replace('### How it works', '```sql\nselect 1;\n```\n\n### How it works'), /SQL code block/));
 test('sections out of order', () => {
   const followUps = example.match(/## Follow-ups\n\n.*\n\n/)[0];
