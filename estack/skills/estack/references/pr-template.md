@@ -18,14 +18,13 @@ This file and `check-pr-body.mjs` have identical copies in `estack/references/` 
 
 ## Body
 
-Six sections, in this order. Never drop one; write "none" where a section has nothing.
+Five parts, in this order. Never drop one; write "none" where a part has nothing.
 
-1. **Links.** Always first. Three lines, in this order and format: `Linear: [AIR-123 <issue title>](<url>)`, `Slack: <thread url>`, `Capy: <thread url>`. Write `none` after the colon when one does not exist.
+1. **At a glance.** Always first, as `## At a glance`. Start with the Risk line: `🟢 Low`, `🟡 Medium`, or `🔴 High`, then one or two sentences on why. Always say whether the PR touches migrations, auth, money, or feature flags. Then the three link lines, in this order and format: `Linear: [AIR-123 <issue title>](<url>)`, `Slack: <thread url>`, `Capy: <thread url>`. Write `none` after the colon when one does not exist. Put a blank line between the Risk line and each link line. GitHub joins lines that only a single newline separates, so without the blank lines they render as one paragraph.
 2. **Summary.** At most five sentences on what the PR ships and why. Plain language, no jargon, no SHAs or file lists. Draft it, then run it through Evan's `bro`, `reword`, and `unslop` skills. When a session lacks them, write short, plain sentences with no jargon or AI filler.
-3. **Evidence.** Before and after screenshots or video. For a change with no UI, one real before and after output, such as an API response or a log line. Never SQL or query results. Publish media only as the capture and ui-review skills allow; a final ui-review **Design** block goes here as a `### Design` subsection.
-4. **Risk.** `🟢 Low`, `🟡 Medium`, or `🔴 High`, then one or two sentences on why. Always say whether the PR touches migrations, auth, money, or feature flags.
-5. **Follow-ups.** A short list, or `none`. Staff Eng findings that Lead Eng did not fix go here.
-6. **Verification.** A closed `<details>` block at the bottom with the summary `Verification`. Record the tested tree (commit SHA) and comparison base, each check run with its scope and pass or fail, each blocked check with its exact reason, and hosted checks still pending. QA Lead's flow results go here too.
+3. **Evidence.** A two-column `| Before | After |` table that puts the before and after side by side: screenshots, video, or real output. For a change with no UI, keep each cell short: a code span or one short output line, such as an API response field or a log line. Never SQL or query results. Publish media only as the capture and ui-review skills allow. Under the table, a final ui-review **Design** block goes in a `### Design` subsection when there is one. Then always add `### How it works`: a mermaid diagram made with the draw-that skill, grounded in the diff, that shows the flow or components the PR changes. Write `none` there for a test-only, copy-only, or config-only PR.
+4. **Follow-ups.** A short list, or `none`. Staff Eng findings that Lead Eng did not fix go here.
+5. **Verification.** A closed `<details>` block at the bottom with the summary `Verification`. Record the tested tree (commit SHA) and comparison base, each check run with its scope and pass or fail, each blocked check with its exact reason, and hosted checks still pending. QA Lead's flow results go here too.
 
 Check the body, title, and branch before you open the PR, and the body again after every later edit, including edits by another stage. Run the copy next to the skill you follow: `scripts/check-pr-body.mjs` in estack, `references/check-pr-body.mjs` in airgoods-mode.
 
@@ -38,10 +37,14 @@ It reads the file, or stdin when no file is given, and exits non-zero with one l
 ### Skeleton
 
 ~~~markdown
-## Links
+## At a glance
+
+<🟢 Low | 🟡 Medium | 🔴 High>. <one or two sentences on why, naming migrations, auth, money, or feature flags>
 
 Linear: [AIR-<n> <issue title>](<linear url>)
+
 Slack: <slack thread url or none>
+
 Capy: <capy thread url or none>
 
 ## Summary
@@ -50,13 +53,19 @@ Capy: <capy thread url or none>
 
 ## Evidence
 
-**Before:** <screenshot, video, or real output>
+| Before | After |
+| --- | --- |
+| <screenshot, video, or short output> | <screenshot, video, or short output> |
 
-**After:** <screenshot, video, or real output>
+### Design
 
-## Risk
+<final ui-review Design block, only when there is one>
 
-<🟢 Low | 🟡 Medium | 🔴 High>. <one or two sentences on why, naming migrations, auth, money, or feature flags>
+### How it works
+
+```mermaid
+<draw-that diagram of the flow or components this PR changes>
+```
 
 ## Follow-ups
 
@@ -76,10 +85,14 @@ Capy: <capy thread url or none>
 ### Example
 
 ~~~markdown
-## Links
+## At a glance
+
+🟡 Medium. this touches money: every checkout with a promo code now charges shipping it used to drop. no migrations, auth, or feature flags.
 
 Linear: [AIR-123 Fix checkout total](https://linear.app/airgoods/issue/AIR-123/fix-checkout-total)
+
 Slack: https://airgoods.slack.com/archives/C0123456789/p1765340000000000
+
 Capy: none
 
 ## Summary
@@ -88,13 +101,20 @@ the checkout total skipped the shipping fee when a retailer used a promo code. n
 
 ## Evidence
 
-**Before:** `POST /api/checkout/quote` returned `{"subtotal": 120.00, "discount": 12.00, "shipping": 9.50, "total": 108.00}`
+`POST /api/checkout/quote` with a 10% promo on a 120.00 cart and 9.50 shipping:
 
-**After:** the same request returns `{"subtotal": 120.00, "discount": 12.00, "shipping": 9.50, "total": 117.50}`
+| Before | After |
+| --- | --- |
+| `"total": 108.00` | `"total": 117.50` |
 
-## Risk
+### How it works
 
-🟡 Medium. this touches money: every checkout with a promo code now charges shipping it used to drop. no migrations, auth, or feature flags.
+```mermaid
+flowchart LR
+  quote["POST /api/checkout/quote"] --> discount["apply promo discount"]
+  discount --> shipping["add shipping (new)"]
+  shipping --> total["quoteTotal"]
+```
 
 ## Follow-ups
 

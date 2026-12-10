@@ -4,7 +4,9 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const SECTIONS = ['Links', 'Summary', 'Evidence', 'Risk', 'Follow-ups'];
+const SECTIONS = ['At a glance', 'Summary', 'Evidence', 'Follow-ups'];
+const DIAGRAM_SUBSECTION = 'How it works';
+const RISK_LINE = /^(🟢 Low|🟡 Medium|🔴 High)\b/u;
 const PREFIXES = ['feat', 'fix', 'tech', 'refactor', 'maintenance'];
 const SQL_FENCE = /^\s*(```|~~~)\s*(sql|psql|pgsql|plpgsql|postgres|postgresql|mysql|sqlite)\b/im;
 const ABBREVIATIONS = /\b(e\.g|i\.e|etc|vs|approx|incl)\./gi;
@@ -13,14 +15,15 @@ function stripFences(text) {
   return text.replace(/^\s*(```|~~~)[^\n]*\n[\s\S]*?^\s*\1\s*$/gm, '');
 }
 
-function sections(body) {
+function sections(body, level = 2) {
   const found = [];
   const lines = body.split('\n');
+  const pattern = new RegExp(`^#{${level}}\\s+(.+?)\\s*#*\\s*$`);
   let fence = null;
   lines.forEach((line, index) => {
     const marker = line.match(/^\s*(```|~~~)/);
     if (marker) fence = fence === marker[1] ? null : fence ?? marker[1];
-    const heading = !fence && line.match(/^##\s+(.+?)\s*#*\s*$/);
+    const heading = !fence && line.match(pattern);
     if (heading) found.push({ name: heading[1], line: index });
   });
   return found.map((section, i) => ({
@@ -44,8 +47,30 @@ function countSentences(text) {
   return prose.split(/(?<=[.!?])["')\]]*(?:\s+|$)|\n/).filter(part => /[\p{L}\p{N}]/u.test(part)).length;
 }
 
-function checkLinks(content, errors) {
-  const lines = content.split('\n').map(line => line.trim()).filter(Boolean);
+function checkAtAGlance(content, errors) {
+  const [first = '', ...rest] = content.split('\n').map(line => line.trim()).filter(Boolean);
+  const hasRisk = RISK_LINE.test(first);
+  if (!hasRisk) errors.push('At a glance must start with the Risk line: 🟢 Low, 🟡 Medium, or 🔴 High, then why');
+  checkLinks(/^(?:Linear|Slack|Capy):/.test(first) ? [first, ...rest] : rest, errors);
+}
+
+function checkDiagram(evidence, errors) {
+  const subsections = sections(evidence, 3);
+  const diagram = subsections.find(section => section.name === DIAGRAM_SUBSECTION);
+  if (!diagram) {
+    errors.push(`Evidence needs a "### ${DIAGRAM_SUBSECTION}" subsection: a mermaid diagram, or "none"`);
+    return;
+  }
+  const design = subsections.find(section => section.name === 'Design');
+  if (design && design.start > diagram.start) errors.push(`"### Design" goes before "### ${DIAGRAM_SUBSECTION}"`);
+  const text = diagram.content.trim();
+  const mermaid = text.match(/^\s*(```|~~~)\s*mermaid\b[^\n]*\n([\s\S]*?)^\s*\1\s*$/im);
+  if (!/^none\.?$/i.test(text) && !mermaid?.[2].trim()) {
+    errors.push(`"### ${DIAGRAM_SUBSECTION}" must hold a mermaid diagram or "none"`);
+  }
+}
+
+function checkLinks(lines, errors) {
   const labels = ['Linear', 'Slack', 'Capy'];
   const seen = lines.map(line => line.match(/^([A-Za-z]+):/)?.[1]);
   if (lines.length !== 3 || seen.join() !== labels.join()) {
@@ -68,10 +93,10 @@ export function checkPrBody(raw) {
 
   const found = sections(body);
   const firstContent = body.split('\n').findIndex(line => line.trim());
-  const links = found.find(section => section.name === 'Links');
-  if (!links) errors.push('Links section is missing');
-  else if (links.start !== firstContent) errors.push('Links section must come first');
-  else checkLinks(links.content, errors);
+  const glance = found.find(section => section.name === 'At a glance');
+  if (!glance) errors.push('At a glance section is missing');
+  else if (glance.start !== firstContent) errors.push('At a glance section must come first');
+  else checkAtAGlance(glance.content, errors);
 
   for (const name of SECTIONS.slice(1)) {
     const section = found.find(candidate => candidate.name === name);
@@ -91,11 +116,8 @@ export function checkPrBody(raw) {
     if (count > 5) errors.push(`Summary has ${count} sentences; the limit is 5`);
   }
 
-  const risk = found.find(section => section.name === 'Risk');
-  const riskLine = risk?.content.split('\n').find(line => line.trim())?.trim() ?? '';
-  if (risk && !/^(🟢 Low|🟡 Medium|🔴 High)\b/u.test(riskLine)) {
-    errors.push('Risk must start with 🟢 Low, 🟡 Medium, or 🔴 High');
-  }
+  const evidence = found.find(section => section.name === 'Evidence');
+  if (evidence) checkDiagram(evidence.content.replace(/<details[\s\S]*$/i, ''), errors);
 
   const verification = body.match(/<details(\s[^>]*)?>\s*<summary>\s*(?:<b>|\*\*)?\s*Verification\s*(?:<\/b>|\*\*)?\s*<\/summary>([\s\S]*?)<\/details>\s*$/i);
   if (!/<summary>\s*(?:<b>|\*\*)?\s*Verification/i.test(body)) {
