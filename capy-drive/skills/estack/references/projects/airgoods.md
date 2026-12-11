@@ -28,6 +28,10 @@ This is Evan's default for every Airgoods PR. GitHub Actions minutes are budgete
 
 Before approval, local proof replaces the CI-green handoff in [Personal defaults](../personal-defaults.md#pull-requests) and the playbooks' ready-PR steps.
 
+## PR titles, branches, and descriptions
+
+For Evan's Airgoods PRs, the [PR template](../pr-template.md) replaces the repository's `.github/pull_request_template.md`, its `Feat:` title casing, and its `feat`, `fix`, and `chore` branch types. Use titles like `fix: correct checkout total (AIR-123)` and branches like `fix/air-123-checkout-total`. Record the verification that the repository's AGENTS.md requires (commands, scope, tested tree, outcome, and hosted or blocked checks) in the template's Verification block. Every other repository rule still applies.
+
 ## iOS simulator work
 
 Capture native `apps/mobile` screens in a Devin session by default. Fall back to Evan's MacBook iOS Simulator only when Devin is unavailable or the session fails. Either way, run iPhone 16 on the universal iOS 26.5 runtime with the x86_64 dev client under Rosetta. The ML Kit pods exclude arm64 simulators, so a plain arm64 or x86_64 boot shows a black screen.

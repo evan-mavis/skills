@@ -18,6 +18,7 @@ Test this build until we have irrefutable evidence and 100% confidence that we c
 7. When the fix branch is green, merge it into the feature branch, then get the main PR's CI green.
 8. Re-test every affected flow at the final commit, not just the fixed ones.
 9. Post status on the delivery issue.
+10. Write the results into the PR body with Estack's [PR template](../estack/references/pr-template.md): failure and fix screenshots or video side by side in the Evidence Before and After table, and the commit tested, one line per flow, the fixes, and everything unverified in Verification. State checked prices as values; never paste SQL or query results into the PR. Run the template's check script after the edit.
 
 ## Report
 

@@ -43,6 +43,8 @@ Never write to a source, or refresh, migrate, or mutate a database, only to gath
 
 Use the skills available in the current Capy session. Invoke the relevant skill for each task; do not assume activation persists across tasks.
 
+Write every PR title, branch, and body with the [PR template](references/pr-template.md) and check it with its script before opening or editing the PR.
+
 Write ordinary responses in lowercase, clear, warm prose. Preserve case-sensitive technical text and exact required report prefixes. For rewriting text in Evan's voice, use [reword](../reword/SKILL.md).
 
 Resolve each named skill through the current skill catalog first, including when a bundled sibling link appears in a workflow. This honors Capy's repository, Drive, built-in, then plugin precedence. Use a sibling link only when that skill is absent from the catalog. Once selected, resolve references, playbooks, and scripts belonging to that skill relative to its own files. Preserve their supporting files. Report missing capabilities without claiming the workflow completed.

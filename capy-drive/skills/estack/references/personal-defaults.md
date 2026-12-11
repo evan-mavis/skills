@@ -26,18 +26,12 @@ Pick the prefix for the primary purpose. Keep the subject lowercase, concise, an
 
 ## Branch names
 
-With a Linear issue ID, use `feat/<ID>-short-kebab-case` for features and enhancements and `fix/<ID>-short-kebab-case` for bug fixes. Keep the ID exactly as given. Without an ID, use `feat/short-kebab-case` or `fix/short-kebab-case`.
+Use `<prefix>/<id>-short-kebab-case`, all lowercase, with the commit prefix and the lowercased Linear ID, for example `fix/air-123-checkout-total`. Without an ID, use `<prefix>/short-kebab-case`. The [PR template](pr-template.md#branch) owns this rule.
 
 ## Pull requests
 
 Use GitHub native PR stacks. Do not require Graphite. Read membership and order from GitHub's native stack metadata. Keep stack topology changes with the root or assigned stacker.
 
-Titles use the commit prefix, stay lowercase except for Linear issue IDs and case-sensitive names, and end with the Linear issue IDs in parentheses:
-
-- `feat: add order filtering (ENG-123)`
-- `fix: correct checkout total (ENG-456)`
-- `feat: add retailer workflows (ENG-123, ENG-456)`
-
-Before creating or updating a pull request, read the repository's PR template if one exists. Its structure wins over pstack's default description sections.
+Write every PR title and body with the [PR template](pr-template.md). Titles use the commit prefix, stay lowercase except for issue IDs and `code` symbols, and end with the Linear issue IDs in parentheses, for example `fix: correct checkout total (AIR-123)`. Bodies use the template's sections in order: Links (the Linear, Slack, and Capy lines), Summary, Risk (🟢 Low, 🟡 Medium, or 🔴 High, then why), Evidence (a Before and After table, then `### How it works`), Follow-ups, and a closed Verification block. Run [check-pr-body.mjs](../scripts/check-pr-body.mjs) before you open the PR and after every later body edit. For Evan's PRs, the template replaces the repository's PR template and title casing and pstack's default description sections.
 
 For standalone PR work and the acceptance specialist's final merge package, get CI fully green before handoff: every test, lint, type check, and other job the repository's CI runs. Then run the review loop in the agent, locally or in a cloud agent, with [interrogate](../../interrogate/SKILL.md), and fix its findings before handoff. Do not request GitHub review bots such as `@codex review` or loop on them on the PR. A merge still needs the person's explicit word. In the delivery chain, bounded specialists other than the acceptance specialist report their supplied head and local proof without polling, waiting on, or babysitting CI. The builder opens the PR before design review, independent engineering review, and final QA evidence. Only the acceptance specialist monitors CI and confirms the final head is green.
