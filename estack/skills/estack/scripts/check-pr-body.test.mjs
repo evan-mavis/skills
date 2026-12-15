@@ -30,7 +30,9 @@ test('the CLI reads a file or stdin and sets the exit code', () => {
 
 const withDiagram = (body, content) => body.replace(/### How it works\n\n[\s\S]*?\n\n(?=## Follow-ups)/, `### How it works\n\n${content}\n\n`);
 
-const risk = example.match(/## Risk\n\n.*\n\n/)[0];
+const risk = example.match(/## Risk\n\n[\s\S]*?\n\n(?=## )/)[0];
+const withRisk = (body, content) => body.replace(risk, `## Risk\n\n${content}\n\n`);
+const level = '🟡 Medium. this touches money. no migrations, auth, or feature flags.';
 
 test('Links missing', () => errorsFor(example.replace(/## Links[\s\S]*?(?=## Summary)/, ''), /Links section is missing/));
 test('Links not first', () => {
@@ -46,6 +48,25 @@ test('Links line dropped instead of none', () => errorsFor(example.replace(/Capy
 test('Linear line without hyperlinked issue name', () => errorsFor(example.replace(/Linear: .*/, 'Linear: AIR-123'), /Linear must be/));
 test('Risk missing', () => errorsFor(example.replace(risk, ''), /Risk section is missing/));
 test('Risk without a level emoji', () => errorsFor(example.replace('🟡 Medium.', 'Medium.'), /Risk must start with 🟢 Low, 🟡 Medium, or 🔴 High/));
+test('Risk with level, confidence, and reason passes', () => {
+  assert.match(risk, /^- 🟡 Medium\..*\n- Confidence: 90%\n  - \S/m);
+  assert.deepEqual(checkPrBody(withRisk(example, `${level}\n\nConfidence: 0%\n\nonly read the code.`)), []);
+  assert.deepEqual(checkPrBody(withRisk(example, `- ${level}\n- Confidence: 100%\n- covered by tests.`)), []);
+});
+test('Risk without confidence', () => errorsFor(withRisk(example, `- ${level}\n- covered by tests.`), /Risk needs a "Confidence: NN%" line directly after the level line/));
+test('Risk confidence not directly after the level', () => {
+  errorsFor(withRisk(example, `- ${level}\n- covered by tests.\n- Confidence: 90%`), /must come directly after the level line/);
+  errorsFor(withRisk(example, `- Confidence: 90%\n- ${level}\n- covered by tests.`), /Risk must start with 🟢 Low, 🟡 Medium, or 🔴 High/);
+});
+test('Risk confidence without a reason line', () => {
+  errorsFor(withRisk(example, `- ${level}\n- Confidence: 90%`), /one line after the confidence line/);
+  errorsFor(withRisk(example, `- ${level}\n- Confidence: 90%\n  - ...`), /one line after the confidence line/);
+});
+test('Risk confidence out of range', () => {
+  errorsFor(withRisk(example, `- ${level}\n- Confidence: 120%\n  - sure.`), /between 0% and 100%; found 120%/);
+  errorsFor(withRisk(example, `- ${level}\n- Confidence: -5%\n  - sure.`), /Confidence: NN%/);
+  errorsFor(withRisk(example, `- ${level}\n- Confidence: high\n  - sure.`), /Confidence: NN%/);
+});
 test('Risk out of order', () => {
   const moved = example.replace(risk, '').replace(/## Follow-ups\n\n.*\n\n/, match => `${match}${risk}`);
   errorsFor(moved, /out of order/);
@@ -67,6 +88,26 @@ test('Evidence before and after table with How it works as mermaid passes', () =
   assert.match(example, /\| Before \| After \|/);
   assert.match(example, /### How it works\n\n```mermaid\n/);
   assert.deepEqual(checkPrBody(example), []);
+});
+test('How it works as a Before and After diagram with a highlight passes', () => {
+  assert.match(example, /subgraph before\["Before"\][\s\S]*subgraph after\["After"\][\s\S]*:::changed[\s\S]*classDef changed /);
+  const forms = '```mermaid\nflowchart LR\n  subgraph Before\n    a1 --> a2\n  end\n  subgraph B2 [After]\n    b1 --> b2\n  end\n  classDef changed stroke-width:3px\n  class b2,b1 changed\n```';
+  assert.deepEqual(checkPrBody(withDiagram(example, forms)), []);
+  assert.deepEqual(checkPrBody(withDiagram(example, forms.replace('subgraph Before', 'subgraph "Before"'))), []);
+});
+test('How it works as a single flow of the new path', () => {
+  const single = '```mermaid\nflowchart LR\n  quote --> discount --> shipping:::changed --> total\n  classDef changed stroke-width:3px\n```';
+  errorsFor(withDiagram(example, single), /needs a subgraph named "Before"/);
+  errorsFor(withDiagram(example, single), /needs a subgraph named "After"/);
+});
+test('How it works missing the Before or After subgraph', () => {
+  errorsFor(example.replace('subgraph before["Before"]', 'subgraph before["Old"]'), /needs a subgraph named "Before"/);
+  errorsFor(example.replace('subgraph after["After"]', 'subgraph after'), /needs a subgraph named "After"/);
+});
+test('How it works without a highlighted node', () => {
+  errorsFor(example.replace(':::changed', ''), /must highlight the changed steps/);
+  errorsFor(example.replace(/\n  classDef changed .*/, ''), /must highlight the changed steps/);
+  errorsFor(example.replace(':::changed', ':::other'), /must highlight the changed steps/);
 });
 test('How it works as none passes', () => assert.deepEqual(checkPrBody(withDiagram(example, 'none')), []));
 test('How it works after a Design subsection passes', () => {

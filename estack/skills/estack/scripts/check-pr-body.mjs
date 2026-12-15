@@ -7,6 +7,8 @@ import { pathToFileURL } from 'node:url';
 const SECTIONS = ['Links', 'Summary', 'Risk', 'Evidence', 'Follow-ups'];
 const DIAGRAM_SUBSECTION = 'How it works';
 const RISK_LINE = /^(🟢 Low|🟡 Medium|🔴 High)\b/u;
+const CONFIDENCE_LINE = /^Confidence:\s*(\d+(?:\.\d+)?)%\.?$/i;
+const LIST_MARKER = /^(?:[-*+]|\d+[.)])\s+/;
 const PREFIXES = ['feat', 'fix', 'tech', 'refactor', 'maintenance'];
 const SQL_FENCE = /^\s*(```|~~~)\s*(sql|psql|pgsql|plpgsql|postgres|postgresql|mysql|sqlite)\b/im;
 const ABBREVIATIONS = /\b(e\.g|i\.e|etc|vs|approx|incl)\./gi;
@@ -63,9 +65,37 @@ function checkDiagram(evidence, errors) {
   if (design && design.start > diagram.start) errors.push(`"### Design" goes before "### ${DIAGRAM_SUBSECTION}"`);
   const text = diagram.content.trim();
   const mermaid = text.match(/^\s*(```|~~~)\s*mermaid\b[^\n]*\n([\s\S]*?)^\s*\1\s*$/im);
-  if (!/^none\.?$/i.test(text) && !mermaid?.[2].trim()) {
+  if (/^none\.?$/i.test(text)) return;
+  const source = mermaid?.[2].trim();
+  if (!source) {
     errors.push(`"### ${DIAGRAM_SUBSECTION}" must hold a mermaid diagram or "none"`);
+    return;
   }
+  for (const name of ['Before', 'After']) {
+    const subgraph = new RegExp(`^\\s*subgraph\\s+(?:"?${name}"?|[\\w-]+\\s*\\[\\s*"?${name}"?\\s*\\])\\s*;?\\s*$`, 'm');
+    if (!subgraph.test(source)) errors.push(`"### ${DIAGRAM_SUBSECTION}" needs a subgraph named "${name}": one diagram with Before and After side by side`);
+  }
+  const classes = [...source.matchAll(/^\s*classDef\s+([\w-]+)/gm)].map(match => match[1]);
+  const applied = classes.some(name => new RegExp(`:::${name}\\b|^\\s*class\\s+[\\w-]+(?:\\s*,\\s*[\\w-]+)*\\s+${name}\\s*;?\\s*$`, 'm').test(source));
+  if (!applied) errors.push(`"### ${DIAGRAM_SUBSECTION}" must highlight the changed steps: a classDef applied with "class" or ":::"`);
+}
+
+function checkRisk(content, errors) {
+  const lines = nonBlankLines(content).map(line => line.replace(LIST_MARKER, '').trim());
+  if (!RISK_LINE.test(lines[0] ?? '')) {
+    errors.push('Risk must start with 🟢 Low, 🟡 Medium, or 🔴 High, then why');
+    return;
+  }
+  const confidence = lines[1]?.match(CONFIDENCE_LINE);
+  if (!confidence) {
+    const elsewhere = lines.slice(2).some(line => CONFIDENCE_LINE.test(line));
+    errors.push(elsewhere
+      ? 'Risk: the "Confidence: NN%" line must come directly after the level line'
+      : 'Risk needs a "Confidence: NN%" line directly after the level line');
+    return;
+  }
+  if (Number(confidence[1]) > 100) errors.push(`Risk: confidence must be between 0% and 100%; found ${confidence[1]}%`);
+  if (!/[\p{L}\p{N}]/u.test(lines[2] ?? '')) errors.push('Risk needs one line after the confidence line on why it is that confident');
 }
 
 function checkLinks(lines, errors) {
@@ -115,9 +145,7 @@ export function checkPrBody(raw) {
   }
 
   const risk = found.find(section => section.name === 'Risk');
-  if (risk && !RISK_LINE.test(nonBlankLines(risk.content)[0] ?? '')) {
-    errors.push('Risk must start with 🟢 Low, 🟡 Medium, or 🔴 High, then why');
-  }
+  if (risk) checkRisk(risk.content, errors);
 
   const evidence = found.find(section => section.name === 'Evidence');
   if (evidence) checkDiagram(evidence.content.replace(/<details[\s\S]*$/i, ''), errors);
