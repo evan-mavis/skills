@@ -22,8 +22,8 @@ Six parts, in this order. Never drop one; write "none" where a part has nothing.
 
 1. **Links.** Always first, as `## Links`. Three lines, in this order and format: `Linear: [AIR-123 <issue title>](<url>)`, `Slack: <thread url>`, `Capy: <thread url>`. Write `none` after the colon when one does not exist. Put a blank line between the lines. GitHub joins lines that only a single newline separates, so without the blank lines they render as one paragraph.
 2. **Summary.** At most five sentences on what the PR ships and why. Plain language, no jargon, no SHAs or file lists. Draft it, then run it through Evan's `bro`, `reword`, and `unslop` skills. When a session lacks them, write short, plain sentences with no jargon or AI filler.
-3. **Risk.** Start with `🟢 Low`, `🟡 Medium`, or `🔴 High`, then one or two sentences on why. Always say whether the PR touches migrations, auth, money, or feature flags.
-4. **Evidence.** A two-column `| Before | After |` table that puts the before and after side by side: screenshots, video, or real output. For a change with no UI, keep each cell short: a code span or one short output line, such as an API response field or a log line. Never SQL or query results. Publish media only as the capture and ui-review skills allow. Under the table, a final ui-review **Design** block goes in a `### Design` subsection when there is one. Then always add `### How it works`: a mermaid diagram made with the draw-that skill, grounded in the diff, that shows the flow or components the PR changes. Write `none` there for a test-only, copy-only, or config-only PR.
+3. **Risk.** A short list. The first item is the level: `🟢 Low`, `🟡 Medium`, or `🔴 High`, then one or two sentences on why. Always say whether the PR touches migrations, auth, money, or feature flags. The item directly below it is `Confidence: NN%`, a value from 0% to 100%, with one nested line under it on why it is that confident.
+4. **Evidence.** A two-column `| Before | After |` table that puts the before and after side by side: screenshots, video, or real output. For a change with no UI, keep each cell short: a code span or one short output line, such as an API response field or a log line. Never SQL or query results. Publish media only as the capture and ui-review skills allow. Under the table, a final ui-review **Design** block goes in a `### Design` subsection when there is one. Then always add `### How it works`: one mermaid diagram made with the draw-that skill and grounded in the diff. It is a `flowchart LR` with two subgraphs, `Before` and `After`, joined by an invisible `before ~~~ after` link so they render side by side. Highlight the steps that changed with a `classDef`, such as `changed` with a fill and a thicker stroke, applied with `class` or `:::`. Never draw only the new path as a single flow. Write `none` there for a test-only, copy-only, or config-only PR.
 5. **Follow-ups.** A short list, or `none`. Staff Eng findings that Lead Eng did not fix go here.
 6. **Verification.** A closed `<details>` block at the bottom with the summary `Verification`. Record the tested tree (commit SHA) and comparison base, each check run with its scope and pass or fail, each blocked check with its exact reason, and hosted checks still pending. QA Lead's flow results go here too.
 
@@ -54,7 +54,9 @@ Capy: <capy thread url or none>
 
 ## Risk
 
-<🟢 Low | 🟡 Medium | 🔴 High>. <one or two sentences on why, naming migrations, auth, money, or feature flags>
+- <🟢 Low | 🟡 Medium | 🔴 High>. <one or two sentences on why, naming migrations, auth, money, or feature flags>
+- Confidence: <0-100>%
+  - <one line on why it is that confident>
 
 ## Evidence
 
@@ -69,7 +71,17 @@ Capy: <capy thread url or none>
 ### How it works
 
 ```mermaid
-<draw-that diagram of the flow or components this PR changes>
+flowchart LR
+  subgraph before["Before"]
+    direction TB
+    <the old steps>
+  end
+  subgraph after["After"]
+    direction TB
+    <the new steps, with the changed ones marked :::changed>
+  end
+  before ~~~ after
+  classDef changed fill:#fff3bf,stroke:#f08c00,stroke-width:3px
 ```
 
 ## Follow-ups
@@ -104,7 +116,9 @@ the checkout total skipped the shipping fee when a retailer used a promo code. n
 
 ## Risk
 
-🟡 Medium. this touches money: every checkout with a promo code now charges shipping it used to drop. no migrations, auth, or feature flags.
+- 🟡 Medium. this touches money: every checkout with a promo code now charges shipping it used to drop. no migrations, auth, or feature flags.
+- Confidence: 90%
+  - quote tests cover promo, no-promo, and free-shipping carts, and the new totals match the invoice math.
 
 ## Evidence
 
@@ -118,9 +132,19 @@ the checkout total skipped the shipping fee when a retailer used a promo code. n
 
 ```mermaid
 flowchart LR
-  quote["POST /api/checkout/quote"] --> discount["apply promo discount"]
-  discount --> shipping["add shipping (new)"]
-  shipping --> total["quoteTotal"]
+  subgraph before["Before"]
+    direction TB
+    b_quote["POST /api/checkout/quote"] --> b_discount["apply promo discount"]
+    b_discount --> b_total["quoteTotal"]
+  end
+  subgraph after["After"]
+    direction TB
+    a_quote["POST /api/checkout/quote"] --> a_discount["apply promo discount"]
+    a_discount --> a_shipping["add shipping"]:::changed
+    a_shipping --> a_total["quoteTotal"]
+  end
+  before ~~~ after
+  classDef changed fill:#fff3bf,stroke:#f08c00,stroke-width:3px
 ```
 
 ## Follow-ups

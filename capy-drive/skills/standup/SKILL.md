@@ -1,6 +1,6 @@
 ---
 name: standup
-description: "Draft Evan's daily standup from yesterday's work across Capy threads and captains, Linear, GitHub, his Notion Daily Driver work todos, and Slack, show it in chat for approval, then fill his EM section of that day's Notion Stand Up page with toggles. Use for $standup, 'do my standup', or 'what did I do yesterday'."
+description: "Draft Evan's daily standup: Yesterday from his work across Capy threads and captains, Linear, GitHub, his Notion Daily Driver work todos, and Slack, and Today from this week's meetings, open todos, in-progress issues and what's waiting on him. Show it in chat for approval, then fill his EM section of that day's Notion Stand Up page with toggles. Use for $standup, 'do my standup', or 'what did I do yesterday'."
 ---
 
 # Standup
@@ -60,16 +60,27 @@ Evan converts each Linear URL into a Notion **mention**: the chip with the Linea
 - Work with no Linear issue (Slack decisions, bot setup, process changes) gets a short plain sentence, with any PR URLs as nested sub-bullets beneath it.
 - Big projects get a **Linear issues** grouping, with one toggle per heading (Parent, Foundation, sub-issues in build order, and so on).
 
-## 5. Show the draft in chat first
+## 5. Today
 
-- Post the whole draft in chat with the same groupings it will have in Notion.
+Brainstorm Today from what's already planned. Every source is read-only.
+
+- **This week's meetings:** the pages in Engineering & Product Meetings (`collection://4e5b699f-c9b8-4ac8-bb4a-cf326d2b058a`) from Monday of this week: Monday Open Agenda, Win the Week, earlier Stand Ups, and Friday Wrap-Up once it exists. Pull Evan's commitments, the week's goals, and Next steps with his initials (EM). Older weeks count only for items still open.
+- **Daily Driver:** open work todos (`Type = '💼'`, not Done) that have Today checked or are due today or earlier. Never edit the Daily Driver for standup.
+- **Linear:** Evan's In Progress issues, and In Review issues that are waiting on him.
+- **Waiting on Evan:** PRs that need his ready or merge call, and other open decisions in his captains. Summarize them in one bullet (for example "review and mark ready the open mcp prs"). Leave out the release PR.
+
+Write Today to be clear and concise, with no fixed cap. Put the main focus first, use the same line format as Yesterday, and drop anything that shipped since the source was written.
+
+## 6. Show the draft in chat first
+
+- Post the whole draft, Yesterday and Today, with the same groupings it will have in Notion.
 - Note what was excluded and any data gaps, such as a source that failed or Slack not reachable.
 - Stop and wait for Evan's approval or edits. Never write to Notion before he approves.
 
-## 6. Write to Notion after approval
+## 7. Write to Notion after approval
 
 - Find the page with `notion-search` for `Stand Up — <Mon D>`, for example "Stand Up — Dec 8". It lives in the Engineering & Product Meetings data source `collection://4e5b699f-c9b8-4ac8-bb4a-cf326d2b058a`.
-- Fetch the page. Replace only the EM section's **Yesterday** block, using `notion-update-page` `update_content` with an exact `old_str`. Never touch other people's sections or Next steps.
+- Fetch the page. Replace only the EM section's **Yesterday** and **Today** blocks, using `notion-update-page` `update_content` with an exact `old_str`. Never touch other people's sections or Next steps.
 - Every major grouping is a toggle, nested under Yesterday:
 ```
 - <b>Yesterday</b>
@@ -81,5 +92,5 @@ Evan converts each Linear URL into a Notion **mention**: the chip with the Linea
 ```
   The toggle title goes on the line right after `<toggle>`, children come after a blank line, and nesting uses indentation. Don't use `<details>`; Notion saves it as literal text.
 - The Notion API can't create Linear mention chips; `<link-preview>` is read-only. Write each Linear URL as a bare URL, then tell Evan to convert them: paste the URL or click it, then pick **Mention**.
-- Fill **Today** only with what Evan gives you.
+- Write **Today** as a second top-level bullet under EM, after Yesterday, with its approved bullets nested beneath it (no toggles). Notion keeps nesting only with 2-space indents that match its fetched output. Tabs turn the children into one escaped paragraph, so fetch and check after writing.
 - Fetch the EM section again and confirm the toggles and URLs saved. Report anything Notion flagged.
