@@ -50,14 +50,13 @@ Build Evan's EM entry for today's Stand Up from what he did on the previous work
 Evan converts each Linear URL into a Notion **mention**: the chip with the Linear icon, ID, title and status. The mention already shows the issue's title, so a written label would only repeat it.
 
 ```
-- https://linear.app/airgoods/issue/AIR-1234
-  - https://github.com/Airgoods-Inc/airgoods/pull/2400
-  - https://github.com/Airgoods-Inc/airgoods/pull/2401
+- https://linear.app/airgoods/issue/AIR-1234 (https://github.com/Airgoods-Inc/airgoods/pull/2400)
+- https://linear.app/airgoods/issue/AIR-1235 (https://github.com/Airgoods-Inc/airgoods/pull/2401, https://github.com/Airgoods-Inc/airgoods/pull/2402)
 ```
 
-- Put the bare full Linear URL first, with nothing before it on the line (a short label before it is fine only when it adds context the mention lacks). Put each PR URL on its own nested sub-bullet beneath it, one link per line, never inline or in parentheses, so each one can be converted to a mention. If an item has no PR, it has no sub-bullets.
+- Put the bare full Linear URL first, with nothing before it on the line (a short label before it is fine only when it adds context the mention lacks). Put its PR URL in parentheses right after it on the same line; separate several PRs with commas inside the same parentheses (Evan, Dec 16). No nested PR sub-bullets. If an item has no PR, leave the parentheses off.
 - Never wrap the Linear URL in markdown link text (`[AIR-1234](...)`). Notion only offers "Mention" for a bare URL.
-- Work with no Linear issue (Slack decisions, bot setup, process changes) gets a short plain sentence, with any PR URLs as nested sub-bullets beneath it.
+- Work with no Linear issue (Slack decisions, bot setup, process changes) gets a short plain sentence, with any PR URLs in parentheses after it.
 - Big projects get a **Linear issues** grouping, with one toggle per heading (Parent, Foundation, sub-issues in build order, and so on).
 
 ## 5. Today
