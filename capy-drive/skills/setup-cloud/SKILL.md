@@ -5,7 +5,7 @@ description: Use only for work in Airgoods-Inc/airgoods or when the user explici
 
 # Set up Airgoods cloud
 
-Use only for work in Airgoods-Inc/airgoods or when the user explicitly targets Airgoods. Otherwise, do not use this skill. Run this workflow only on a Capy cloud machine, not a local desktop checkout. An explicit cloud setup request authorizes one disposable Neon child as part of setup. Verification alone must reuse an existing child and must not create one.
+Use only for work in Airgoods-Inc/airgoods or when the user explicitly targets Airgoods. Otherwise, do not use this skill. Run this workflow only on a Capy cloud machine, not a local desktop checkout. An explicit cloud setup request authorizes one disposable Neon child as part of setup. Verification that needs only a signed-in web app doesn't use this workflow: run the `stack.mjs` command in the shared rules (`project-user-airgoods-1-evan-mavis/AGENTS.md`, Local environment), which creates its own child and leaves it running until it expires. Any other verification must reuse an existing child and must not create one.
 
 ## Prepare
 
@@ -29,6 +29,8 @@ The child contains production-copy data. Limit access to the assigned task. Reco
 ## Start and verify
 
 For a bare setup request, start every configured terminal. For a specific app, start its dependencies. Launch each missing service in its own persistent Capy process session, with logs outside the repository. Use the checked-out database wrapper for every backend process so each receives the verified handoff; environment exports do not persist between tool calls. The wrapper currently removes a stale backend `.env.local` `DATABASE_URL` override. Restart a task-owned process if it used a different database.
+
+Before the backend starts on a child created for this run, follow steps 4 to 6 of `docs/verification/dev-data.md` to check for pending migrations and apply them. Until they run, login can return 500.
 
 The current configured services are backend API on 8000, queue worker on 8001, webhooks on 8003, marketplace on 3000, and public web on 3006. Marketplace needs public web for proxied routes. Warehouse is not a configured terminal; when requested, prepare its dependencies and run its current dev command, normally on 3005.
 

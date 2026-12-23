@@ -12,7 +12,7 @@ For an Airgoods cloud setup request, read [setup-cloud](../../../setup-cloud/SKI
 
 For Airgoods verification, read the repository's own verify skill to select the affected apps and journeys. If the current checkout lacks it, report that verification is unavailable. User-visible bugs need a reproduction before editing and verification afterward. Features and improvements need a demo. Read the verifier before starting the work so its proof requirements guide the change. Green CI alone does not satisfy independent verification.
 
-For verification and PR work, reuse the configured checkout's environment and start only missing authorized app processes. Do not provision environments, use previewctl, or tear down environments; this takes precedence over conflicting setup guidance. Do not invoke cloud setup merely to satisfy a verification prerequisite. Explicit cloud setup follows its own lifecycle skill.
+For verification and PR work, reuse the configured checkout's environment and start only missing authorized app processes. When verification needs a signed-in web app and none is running in a Capy cloud checkout, use the `stack.mjs` command in the shared rules (`project-user-airgoods-1-evan-mavis/AGENTS.md`, Local environment). It creates one disposable database that expires after 8 hours. Leave the app running when you finish, as the shared rules say. Otherwise, do not provision environments, use previewctl, or tear down environments; this takes precedence over conflicting setup guidance. Do not invoke cloud setup merely to satisfy a verification prerequisite. Explicit cloud setup follows its own lifecycle skill.
 
 The selected verifier owns the surface, feature recipe, synthetic fixtures, pass predicates, required evidence, and app cleanup. When video is required, the catalog-resolved capture skill owns recording, rendering, and artifact mechanics. Keep the repository guides agent-agnostic. Read it before editing. Pass this context and the affected verifier pointers to delegates. Preserve mandatory live proof and independent review gates when tools are unavailable; report the blocker.
 
@@ -23,7 +23,7 @@ This is Evan's default for every Airgoods PR. GitHub Actions minutes are budgete
 - Open every Airgoods PR as a draft with `pr_create` and `draft: true`.
 - Never open a non-draft PR or mark a PR ready for review without Evan's explicit approval for that PR. Ask with one `request_decision` card per PR.
 - Use native GitHub stacks only as drafts. Restacks are free only while every PR in the stack is a draft. To deliver a stack, merge it into one integration branch off `development`, then ask approval to open one consolidated PR for review. An independent fix still gets its own small draft PR.
-- Verify locally, not in CI. Builders run only the affected checks before a push (`pnpm ci:affected`), never full shards or `pnpm ci:local`. Reviewers run no tests. QA Lead runs full shards and runtime checks once per PR, right before it's marked ready. A device agent, working in a folder on Evan's MacBook, runs only the affected package checks, never the full suite.
+- Verify locally, not in CI. Before a push, builders run `pnpm ci:affected --plan`, then every check it selects except the backend and web test shards, plus the test files their change touches. They run those shards only when the change is broad, shared config, or CI and test infrastructure, and otherwise list them in the PR's Verification block as left for QA. Reviewers run no tests. QA Lead runs full shards and runtime checks once per PR, right before it's marked ready. A device agent, working in a folder on Evan's MacBook, runs only the affected package checks, never the full suite.
 - After approval, batch review fixes into one push per review round. Never rerun CI only to recheck.
 
 Before approval, local proof replaces the CI-green handoff in [Personal defaults](../personal-defaults.md#pull-requests) and the playbooks' ready-PR steps.
@@ -34,32 +34,37 @@ For Evan's Airgoods PRs, the [PR template](../pr-template.md) replaces the repos
 
 ## iOS simulator work
 
-Capture native `apps/mobile` screens in a Devin session by default. Fall back to Evan's MacBook iOS Simulator only when Devin is unavailable or the session fails. Either way, run iPhone 16 on the universal iOS 26.5 runtime with the x86_64 dev client under Rosetta. The ML Kit pods exclude arm64 simulators, so a plain arm64 or x86_64 boot shows a black screen.
+Use a Devin macOS session for all native `apps/mobile` testing and screenshots. Don't use Evan's Macs or Revyl. If Devin can't do it, report what blocked it.
 
-### Devin session (default)
+The kit is in the project-user drive, `handoffs/qa-mobile-devin/`. `devin.sh` talks to the Devin API. `kit/` runs on Devin's Mac: it starts Redis, the API, tRPC and Metro against your database, with outside services blocked, and checks that sign-in writes to that database. It needs `DEVIN_API_KEY` and `DEVIN_ORG_ID` here. Never print either.
 
-This needs `DEVIN_API_KEY` and `DEVIN_ORG_ID` in the environment. Never print, log, or echo either value. If either is missing, use the fallback. Every call goes to `https://api.devin.ai/v3/organizations/$DEVIN_ORG_ID` with `Authorization: Bearer $DEVIN_API_KEY`.
+1. **Create the database.** Check out the commit you're testing and run `stack.mjs up --checkout <repo> --email <account>` from `handoffs/qa-sign-in/`. It creates one disposable child and migrates it to that commit. Note the child id it prints. Devin's kit resets the account's password, so don't run `up` again while Devin is working.
+2. **Fill a prompt.** Use the [test prompt or the capture prompt](airgoods-devin-capture.md). Never put a credential in a prompt or message. The Devin org has its own Neon and staging secrets.
+3. **Start one session:** `devin.sh start <prompt file> "<title>"`. It uploads the kit and prints the session id.
+4. **Poll every few minutes** with `devin.sh status <id>`. Devin is done or waiting when `status_detail` is `waiting_for_user`; `status` stays `running`. Steer it with `devin.sh send <id> <file>`, in the same session.
+5. **Check the safety gate before the app signs in.** Devin stops at the signed-out screen and sends the kit's output. Reply "go" only if every line says `ok`, including the child, the outbound block, the sign-in and the app bundle.
+6. **Download with `devin.sh files <id> <folder>`** and look at every image yourself.
+7. **Clean up.** Have Devin run the kit's `down` and delete its simulator. Then run `stack.mjs down` here, which deletes the child and confirms it's gone.
 
-1. Fill the [Devin capture prompt](airgoods-devin-capture.md). Settle these before sending, because Devin stalls on them mid-run:
-   - Pass one already-migrated dev child branch id for both SHAs. A fresh child of the parent lacks the PR's migrations, and the repository preflight stops the session.
-   - Name a test buyer with a populated multi-brand cart and credit, or allow a fallback buyer.
-   - For loading and skeleton states, ask for artificial request delays. Devin cannot time them otherwise.
-2. Start with `POST /sessions` and `{ prompt, platform: "macos", title, repos: ["airgoods-inc/airgoods"], max_acu_limit: 40 }`.
-3. Poll `GET /sessions/{id}` about every 2 minutes with a timer wait. The session is done when `status_detail` is `waiting_for_user`. `status` stays `running`, so never wait for a terminal status. Steer it with `POST /sessions/{id}/messages` and `{ message }`.
-4. List deliverables with `GET /sessions/{id}/attachments`. Download each with `curl -L` and the bearer header from `GET /attachments/{attachment_id}/{name}`, which redirects to signed S3. `app.devin.ai/attachments` URLs return 401 to the API key.
-5. Devin's PNGs are raw. Check them against `manifest.json`, then curate them into `review.json` yourself: regions, labels, and coverage.
+Proven on 2026-12-22 (commit 91518451e8, testaccount@gmail.com, store 43): sign-in, Home, keyword search, product, add to cart, cart, and checkout up to Place order, with screenshots and video. It took 17 minutes to reach the signed-out app, 10 of them the native build, and 25 minutes to reach checkout.
 
-Devin runs the backend, tRPC, web on :3000, and Metro for each SHA on its own Mac. The Devin org holds the Neon and staging secrets, so send no Capy credentials. Expect about 1.5 hours for 14 Before and After pairs.
+What to expect:
 
-### MacBook fallback
+- **Native build:** the Mac's saved app was older than the commit, so Devin built a new one with Xcode 26.6 for x86_64. The build is lost when the session ends. Devin reused the `ios` folder and Pods already on the Mac. If your commit changes native dependencies or config, have it regenerate them; those commands are in the prompt but weren't run.
+- **Simulator:** iPhone 16 on iOS 26.5, booted with the default architecture, with the app launched as x86_64. Booting the whole simulator as x86_64 gives a black screen. An app built with Xcode 27 crashed on iOS 27.
+- **First launch:** Expo's first load often times out. Tap Reload. Close the dev menu, and dismiss the `expo-notifications` "Error reading persisted server registration info" message. Its cause isn't known.
+- **Empty or slow Home:** first check the Algolia key. Without a valid one, Home fails at tRPC's 10-second limit. The kit checks the key and loads Home, filters and search before the app opens.
+- **Search:** Devin's staging key covers only the main product, brand and best-seller indexes, so the other sorts (price, margin, newest) probably fail. The kit answers index settings from a saved copy, `kit/algolia-settings.json`. Don't use this setup to test settings or ranking changes. It uses Algolia only, not Typesense.
+- **Outside effects:** the API and tRPC can't reach email, SMS, Slack, payment or shipping services. The app's Intercom login, PostHog and event tracking are off. The simulator itself still has internet access for images, and may send startup data to Sentry, Intercom or Expo.
+- **Cost:** `acus_consumed` always reads 0. `on_demand_usage` is the session's spend in dollars beyond the plan's quota.
 
-Find one of Evan's MacBooks online with `tools.machine.list`. Follow the Mobile verification steps in the repository's verify skill where compatible with the available tools, using the runtime above. Return evidence to the caller. Report unavailable prerequisites rather than claiming verification.
+Not proven: placing an order, adding a payment method, push, the camera, pages that open the website inside the app (the kit doesn't start Web), background jobs, Android, and Before and After captures with the kit. Earlier Before and After captures worked without it, 14 pairs in about 1.5 hours.
 
 ## UI review coverage
 
 For `ui-review` on an Airgoods PR, inventory every app the diff touches: `adminpanel`, `dashboard`, `dashboard-engineering`, `mobile`, `shopify-pos`, `shopify-sales-channel`, `warehouse`, `web`, and `web-public` under `apps/`, and `packages/ui`, `packages/email-templates`, and `packages/brand` wherever their change reaches a screen or email. Set `coverage.uiPattern` to `^(apps/(adminpanel|dashboard|dashboard-engineering|mobile|shopify-pos|shopify-sales-channel|warehouse|web|web-public)|packages/(ui|email-templates|brand))/.*\.(tsx|ts|jsx|css|svg|png|webp|otf)$` so Mobile styles, theme files, and assets count. Map hooks and other logic-only files to `notUserVisible` with the reason.
 
-Capture `apps/mobile` with the [iOS simulator work](#ios-simulator-work) method: a Devin session first, Evan's MacBook as the fallback. If neither is available, or neither can reach a surface, record each affected native item as uncovered with the reason and tell Evan in the message that hands over the round. Never mark native blocked without telling him, and never record a native waiver without his explicit word.
+Capture `apps/mobile` in a Devin session, as described in [iOS simulator work](#ios-simulator-work). If Devin is unavailable or can't reach a surface, record each affected native item as uncovered with what blocked it, and tell Evan in the message that hands over the round. Never mark native blocked without telling him, and never record a native waiver without his explicit word.
 
 ## Other Airgoods workflows
 
