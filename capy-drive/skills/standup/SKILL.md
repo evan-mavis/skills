@@ -20,8 +20,9 @@ Build Evan's EM entry for today's Stand Up from what he did on the previous work
 - The list carries each thread's captain and open PRs. Group work by captain (goalie, lead eng, staff eng, qa lead, designer, pm, all-in pricing dev, devEx).
 
 **Linear**
-- `tools.linear.listIssues({ creator: "Evan Mavis", createdAt: <window start>, orderBy: "createdAt", limit: 250 })`, plus `creator: "me"`, which is the Capy app filing for him. Filter both to `createdAt` inside the window.
-- Also include issues assigned to Evan that moved to Done or In Review in the window.
+- Created: `tools.linear.ListIssues({ view: { type: "All" }, filter: { creator: { $is: "66500895-ec4f-48b5-af76-861138dd6b6d" }, createdAt: { $within: ["2026-12-07", "2026-12-09"] } }, select: { identifier: true, title: true, status: true, createdAt: true, completedAt: true, updatedAt: true, url: true }, orderBy: "createdAt", limit: 50, archiveMode: "all" })`. That id is Evan. Run it again with `creator: { $is: "current" }`, which is the Capy app filing for him.
+- The dates are UTC days and the second one is excluded. For Dec 7 ET, ask for Dec 7 up to Dec 9 as above, then keep only times inside the window. The result is text, not JSON. If it says `hasMore: true`, repeat with `skip: 50`.
+- Assigned to Evan: the same call with `assignee: { $is: <Evan's id> }` and `completedAt: { $within: [...] }` for Done, then with `status: { $is: "In Review" }` for In Review. Keep those that moved in the window.
 - Issue URLs are always the full form `https://linear.app/airgoods/issue/AIR-1234`.
 
 **GitHub**
