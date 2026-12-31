@@ -16,17 +16,17 @@ For verification and PR work, reuse the configured checkout's environment and st
 
 The selected verifier owns the surface, feature recipe, synthetic fixtures, pass predicates, required evidence, and app cleanup. When video is required, the catalog-resolved capture skill owns recording, rendering, and artifact mechanics. Keep the repository guides agent-agnostic. Read it before editing. Pass this context and the affected verifier pointers to delegates. Preserve mandatory live proof and independent review gates when tools are unavailable; report the blocker.
 
-## Draft PRs and CI budget
+## Ready PRs and CI budget
 
-This is Evan's default for every Airgoods PR. GitHub Actions minutes are budgeted, and one full CI run costs about 104 runner-minutes. Drafts skip CI and Tinybird CI.
+This is Evan's default for every Airgoods PR. GitHub Actions minutes are budgeted, and one full CI run costs about 104 runner-minutes. CI and Tinybird CI run only on ready PRs into `main`, so a ready PR into `development` costs none.
 
-- Open every Airgoods PR as a draft with `pr_create` and `draft: true`.
-- Never open a non-draft PR or mark a PR ready for review without Evan's explicit approval for that PR. Ask with one `request_decision` card per PR.
-- Use native GitHub stacks only as drafts. Restacks are free only while every PR in the stack is a draft. To deliver a stack, merge it into one integration branch off `development`, then ask approval to open one consolidated PR for review. An independent fix still gets its own small draft PR.
-- Verify locally, not in CI. Before a push, builders run `pnpm ci:affected --plan`, then every check it selects except the backend and web test shards, plus the test files their change touches. On a Capy cloud machine, the `builder-checks` command in the shared rules (`project-user-airgoods-1-evan-mavis/AGENTS.md`, Local environment) runs that set. They run those shards only when the change is broad, shared config, or CI and test infrastructure, and otherwise list them in the PR's Verification block as left for QA. Reviewers run no tests. QA Lead runs full shards and runtime checks once per PR, right before it's marked ready. A device agent, working in a folder on Evan's MacBook, runs only the affected package checks, never the full suite.
-- After approval, batch review fixes into one push per review round. Never rerun CI only to recheck.
+- Open every Airgoods PR into `development` ready for review, with `pr_create` and `draft: false`, once the local checks pass (Evan, 2026-12-31). Open a draft only if a check failed or is blocked, and say which. A PR into `main` stays a draft until Evan approves it.
+- Ready never means approved to merge. Ask for each merge with one `request_decision` card per PR.
+- To deliver a native GitHub stack, merge it into one integration branch off `development` and open one consolidated PR. An independent fix still gets its own small PR.
+- Verify locally, not in CI. Before a push, builders run `pnpm ci:affected --plan`, then every check it selects except the backend and web test shards, plus the test files their change touches. On a Capy cloud machine, the `builder-checks` command in the shared rules (`project-user-airgoods-1-evan-mavis/AGENTS.md`, Local environment) runs that set. They run those shards only when the change is broad, shared config, or CI and test infrastructure, and otherwise list them in the PR's Verification block as left for QA. Reviewers run no tests. QA Lead runs full shards and runtime checks once per PR, before Evan is asked to merge it. A device agent, working in a folder on Evan's MacBook, runs only the affected package checks, never the full suite.
+- Batch review fixes into one push per review round. Never rerun CI only to recheck.
 
-Before approval, local proof replaces the CI-green handoff in [Personal defaults](../personal-defaults.md#pull-requests) and the playbooks' ready-PR steps.
+Local proof replaces the CI-green handoff in [Personal defaults](../personal-defaults.md#pull-requests) and the playbooks' ready-PR steps.
 
 ## PR titles, branches, and descriptions
 

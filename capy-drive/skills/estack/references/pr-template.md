@@ -158,7 +158,7 @@ flowchart LR
 - `pnpm ci:affected --plan` (backend): planned lint, typecheck, test for `@airgoods/backend`
 - `pnpm ci:affected` (backend): pass
 - Blocked: none
-- Hosted: CI skipped while the PR is a draft
+- Hosted: none; GitHub runs CI only on PRs into `main`
 
 </details>
 ~~~
